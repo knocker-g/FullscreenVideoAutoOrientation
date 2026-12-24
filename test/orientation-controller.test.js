@@ -429,6 +429,54 @@ test("a failed measurement after the first read does not escape either", (t) => 
   assert.ok(console.has("evaluation failed"));
 });
 
+/** Replaces a screen dimension by one that counts its reads; `read(n)` gives the nth value. */
+function countReads(screen, name, read) {
+  const counter = { reads: 0 };
+  Object.defineProperty(screen, name, { get: () => read(++counter.reads) });
+  return counter;
+}
+
+for (const name of ["width", "height"]) {
+  test(`screen ${name} is read once, so a failing second read cannot prevent the lock`, (t) => {
+    const { calls, change, screen, console } = setup(t, { initial: ON });
+    const value = { width: 412, height: 924 };
+    const counters = ["width", "height"].map((key) =>
+      countReads(screen, key, (count) => {
+        if (key === name && count > 1) throw new Error("broken");
+        return value[key];
+      }),
+    );
+    change(createVideo());
+    assert.deepEqual(calls, ["lock landscape"]);
+    assert.deepEqual(counters.map(({ reads }) => reads), [1, 1]);
+    assert.deepEqual(console.warnings(), []);
+  });
+
+  test(`a failing first read of screen ${name} stops safely, and the next enter works`, (t) => {
+    const { calls, change, screen, console } = setup(t, { initial: ON });
+    countReads(screen, name, (count) => {
+      if (count === 1) throw new Error("broken");
+      return 1000;
+    });
+    change(createVideo());
+    assert.deepEqual(calls, []);
+    assert.ok(console.has('evaluation failed {"session":1,"stage":"decision"'));
+    change(null);
+    change(createVideo());
+    assert.deepEqual(calls, ["unlock", "lock landscape"]);
+  });
+}
+
+test("the log shows the screen size that the decision used", (t) => {
+  const { calls, change, screen, console } = setup(t, { initial: ON });
+  // Any later read would describe a square screen, for which there is no target.
+  countReads(screen, "width", (count) => (count === 1 ? 412 : 924));
+  countReads(screen, "height", () => 924);
+  change(createVideo());
+  assert.deepEqual(calls, ["lock landscape"]);
+  assert.ok(console.has('"screenWidth":412,"screenHeight":924,"shortSide":412,"longSide":924,'));
+});
+
 test("a failure after measuring names its stage", (t) => {
   const { calls, change, screen, console } = setup(t, { initial: ON });
   Object.defineProperty(screen, "width", { get() { throw new Error("broken"); } });

@@ -84,14 +84,10 @@ export function createOrientationController({ document, screen }) {
     });
 
     entered.stage = "decision";
-    const dimensions = [selected.videoWidth, selected.videoHeight, screen.width, screen.height];
+    const { width: screenWidth, height: screenHeight } = screen;
+    const dimensions = [selected.videoWidth, selected.videoHeight, screenWidth, screenHeight];
     const areas = computeOrientationAreas(...dimensions);
-    logInfo("areas compared", {
-      session: id,
-      screenWidth: screen.width,
-      screenHeight: screen.height,
-      ...areas,
-    });
+    logInfo("areas compared", { session: id, screenWidth, screenHeight, ...areas });
     const target = decideOrientation(...dimensions);
     if (target === null) {
       const reason = areas === null ? "invalid dimensions" : "gain below threshold";
