@@ -3,8 +3,9 @@
 A Chromium Manifest V3 extension that aims to match the screen orientation to the
 video being watched in fullscreen on YouTube.
 
-**Status: proof of concept, not yet tried on a device.** The control path is complete and
-passes its automated checks, which use stubs instead of a browser.
+**Status: proof of concept, not yet working on a device.** On Quetta for Android the first
+version did not select a video, because the fullscreen page reported no height. That case is
+now handled and passes the automated checks, but has not been confirmed on the device.
 
 Follows [ANDS](https://github.com/knocker-g/ai-native-development-standard) v0.1.0,
 profile M. This README also serves as the project charter while the project is this small.
@@ -14,6 +15,8 @@ profile M. This README also serves as the project charter while the project is t
 - **Main video:** the playing video with the largest visible area inside the fullscreen
   element, or the largest paused or ended one if none is playing. Videos with no visible
   area or no known dimensions are ignored. Iframes and shadow trees are not searched.
+  If the fullscreen element is the page root and reports a width but no height, the viewport
+  is used in place of its rectangle.
 - **Orientation:** the video is fitted into the screen in both orientations, and the one
   that shows it at least 1.10 times larger wins. Smaller gains leave the orientation alone.
 - **Fullscreen:** the decision is made once, on entering fullscreen, and the orientation is
@@ -55,7 +58,8 @@ After reloading the extension, also reload open YouTube tabs; they keep the old 
 ## Diagnostics
 
 Both scripts log to the local console only, with an `[FVAO]` prefix. The page's console
-shows each fullscreen session: its number, the element and video sizes, the compared areas,
+shows each fullscreen session: its number, the element and video sizes, whether the element
+or the viewport was used to measure visibility, the compared areas,
 the target or the reason for doing nothing, and the result of each lock and unlock. The
 worker's console, opened from `chrome://extensions`, shows setting and toolbar changes.
 Video URLs, titles and other page content are not logged.
@@ -75,6 +79,7 @@ Video URLs, titles and other page content are not logged.
 
 ## Not verified
 
-The tests inspect files and run the code against stubs, including fake DOM elements.
-Loading in a real browser, behaviour on YouTube, the real order of fullscreen, storage and
-lock events, and physical rotation on a device have not been verified.
+The tests inspect files and run the code against stubs, including fake DOM elements. On one
+device, loading, the setting and the fullscreen events have been seen to work. Choosing the
+video there with this version, the result of the lock and the physical rotation have not
+been verified.

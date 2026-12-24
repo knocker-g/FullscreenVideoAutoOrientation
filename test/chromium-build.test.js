@@ -3,7 +3,16 @@ import { readdir, readFile } from "node:fs/promises";
 import { test } from "node:test";
 import vm from "node:vm";
 import { inflateSync } from "node:zlib";
-import { createBrowser, createChrome, createDeferred, createVideo, flush } from "./fakes.js";
+import {
+  createBrowser,
+  createChrome,
+  createDeferred,
+  createRoot,
+  createVideo,
+  createVideoAt,
+  DEVICE,
+  flush,
+} from "./fakes.js";
 import { FIRST_READ_SCENARIOS } from "./first-read-scenarios.js";
 
 const dist = new URL("../dist/chromium/", import.meta.url);
@@ -174,6 +183,31 @@ for (const { name, run, stored, expected } of FIRST_READ_SCENARIOS) {
       assert.deepEqual(calls, expected, "after the read ends");
     });
   }
+}
+
+for (const [name, { stored = { enabled: true }, rect = DEVICE.firstRect, video, ...root }, expected] of [
+  ["locks once and unlocks on exit", {}, ["lock landscape", "unlock"]],
+  ["does nothing when off", { stored: { enabled: false } }, []],
+  ["finds no video outside the viewport", { rect: [0, 923, 411, 1154] }, ["unlock"]],
+  ["finds no video without metadata", { video: { videoWidth: 0, videoHeight: 0 } }, ["unlock"]],
+  ["finds no video with an invalid viewport", { viewport: { innerWidth: 411, innerHeight: 0 } }, ["unlock"]],
+]) {
+  test(`content bundle, device values with a fullscreen root without height: ${name}`, async () => {
+    const chrome = createChrome({ stored });
+    const { calls, change, document, screen } = createBrowser();
+    Object.assign(screen, DEVICE.screen);
+    const element = createRoot(document, [createVideoAt(rect, video)], root);
+    const messages = await start("content.js", { chrome, document, screen });
+    await flush();
+    change(element);
+    await flush();
+    change(null);
+    assert.deepEqual(calls, expected);
+    const source = root.viewport ? "element" : "viewport";
+    const bounds = messages.filter((message) => message.includes("bounds measured"));
+    assert.equal(bounds.length, stored.enabled ? 1 : 0);
+    assert.ok(bounds.every((message) => message.includes(`"source":"${source}","measured":{"width":411.4,"height":0}`)));
+  });
 }
 
 test("content bundle stays inactive when the stored setting is off", async () => {

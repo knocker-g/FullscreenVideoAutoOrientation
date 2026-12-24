@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { snapshotVideos } from "../src/chromium/video-snapshot.js";
 import { decideOrientation } from "../src/core/orientation-policy.js";
 import { selectPrimaryVideo } from "../src/core/video-selection.js";
+import { createRoot, createVideoAt, DEVICE } from "./fakes.js";
 
 // Fake elements: these tests cover the mapping, not real DOM behaviour.
 function fakeElement(name, [left, top, right, bottom], { descendants = [], ...properties } = {}) {
@@ -58,4 +59,88 @@ test("orientation follows the selected video's own dimensions, not its displayed
   const wideBox = [0, 0, 900, 300];
   assert.equal(decide(fakePlayer(fakeVideo(tallBox))), "landscape");
   assert.equal(decide(fakePlayer(fakeVideo(wideBox, { videoWidth: 1080, videoHeight: 1920 }))), "portrait");
+});
+
+// A fullscreen root without height: the viewport stands in for it, and only then.
+
+function snapshotRoot(videos, { change, ...options } = {}) {
+  const document = {};
+  const root = createRoot(document, videos, options);
+  document.fullscreenElement = root;
+  const element = change?.(document, root) ?? root;
+  return snapshotVideos(element);
+}
+const areas = ({ candidates }) => candidates.map(({ visibleArea }) => visibleArea);
+
+for (const [name, rect, area] of [
+  ["first", DEVICE.firstRect, 94941],
+  ["next frame", DEVICE.nextRect, 95352],
+]) {
+  test(`device values, ${name}: the video in a root without height is selected`, () => {
+    const video = createVideoAt(rect);
+    const snapshot = snapshotRoot([video]);
+    assert.deepEqual(areas(snapshot), [area]);
+    const selected = selectPrimaryVideo(snapshot.candidates);
+    assert.equal(snapshot.videos.get(selected.id), video);
+    const { width, height } = DEVICE.screen;
+    assert.equal(decideOrientation(selected.videoWidth, selected.videoHeight, width, height), "landscape");
+    assert.deepEqual(snapshot.bounds, {
+      source: "viewport",
+      measured: { width: 411.4, height: 0 },
+      rect: { left: 0, top: 0, right: 411, bottom: 923, width: 411, height: 923 },
+    });
+  });
+}
+
+for (const [name, options] of [
+  ["a root with a small height", { rect: [0, 0, 411.4, 0.5] }],
+  ["a root without width", { rect: [0, 0, 0, 0] }],
+  ["a root with a negative width", { rect: [10, 0, 0, 0] }],
+  ["a root with a value that is not finite", { rect: [NaN, 0, 411, 0] }],
+  ["a root at an infinite position", { rect: [0, Infinity, 411, Infinity] }],
+  ["another element with the html tag", {
+    change: (document, root) => (document.fullscreenElement = { ...root }),
+  }],
+  ["a root that is not the fullscreen element", {
+    change: (document, root) => {
+      document.fullscreenElement = { ...root };
+      return root;
+    },
+  }],
+  ["a root outside fullscreen", { change: (document) => void (document.fullscreenElement = null) }],
+  ...[0, -1, NaN, Infinity, undefined, "923"].flatMap((value) => [
+    [`viewport height ${value}`, { viewport: { innerWidth: 411, innerHeight: value } }],
+    [`viewport width ${value}`, { viewport: { innerWidth: value, innerHeight: 923 } }],
+  ]),
+]) {
+  test(`the viewport is not used for ${name}`, () => {
+    // The video starts at 60 px, so only the viewport could make it visible.
+    const snapshot = snapshotRoot([createVideoAt(DEVICE.firstRect)], options);
+    assert.equal(snapshot.bounds.source, "element");
+    assert.equal(selectPrimaryVideo(snapshot.candidates), null);
+  });
+}
+
+test("a root with a height keeps its own rectangle", () => {
+  const snapshot = snapshotRoot([createVideoAt([0, 700, 411, 931])], { rect: [0, 0, 411, 757] });
+  assert.deepEqual(areas(snapshot), [411 * 57]);
+  assert.equal(snapshot.bounds.source, "element");
+});
+
+test("inside the viewport the other selection rules stay the same", () => {
+  const paused = { paused: true };
+  const select = (...videos) => {
+    const snapshot = snapshotRoot(videos);
+    return snapshot.videos.get(selectPrimaryVideo(snapshot.candidates)?.id);
+  };
+  for (const rect of [[0, 923, 411, 1154], [411, 0, 800, 231], [0, -231, 411, 0], [0, 2000, 411, 2231], [0, 0, 0, 0]]) {
+    assert.equal(select(createVideoAt(rect)), undefined, String(rect));
+  }
+  assert.equal(select(createVideoAt(DEVICE.firstRect, { videoWidth: 0, videoHeight: 0 })), undefined);
+  const small = createVideoAt([0, 0, 100, 100]);
+  const large = createVideoAt([0, 100, 200, 300]);
+  const mostlyOutside = createVideoAt([0, 900, 411, 5000]);
+  const largePaused = createVideoAt([0, 0, 411, 923], paused);
+  assert.equal(select(small, large, mostlyOutside, largePaused), large);
+  assert.equal(select(small, createVideoAt([100, 0, 200, 100])), small, "the first of equal areas");
 });

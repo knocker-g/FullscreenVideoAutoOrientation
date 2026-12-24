@@ -62,7 +62,13 @@ export function createOrientationController({ document, screen }) {
   }
 
   function chooseTarget({ id, element }) {
-    const { candidates, videos } = snapshotVideos(element);
+    const { candidates, videos, bounds } = snapshotVideos(element);
+    logInfo("bounds measured", {
+      session: id,
+      source: bounds.source,
+      measured: bounds.measured,
+      used: { width: bounds.rect.width, height: bounds.rect.height },
+    });
     logInfo("videos found", { session: id, count: candidates.length });
     const selected = selectPrimaryVideo(candidates);
     if (selected === null) {

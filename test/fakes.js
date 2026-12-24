@@ -120,3 +120,35 @@ export function captureConsole(t) {
     warnings: () => entries.filter((entry) => entry.startsWith("warn")),
   };
 }
+
+const toRect = ([left, top, right, bottom]) => ({ left, top, right, bottom, width: right - left, height: bottom - top });
+
+/**
+ * Values read on Quetta for Android when the page root was fullscreen: the root had no
+ * height, although the playing video was visible in the viewport.
+ */
+export const DEVICE = {
+  root: [0, 0, 411.4, 0],
+  viewport: { innerWidth: 411, innerHeight: 923 },
+  screen: { width: 412, height: 924 },
+  video: { width: 854, height: 480 },
+  firstRect: [0, 60, 411, 291],
+  nextRect: [0, 60, 411, 292],
+};
+
+/** A video at a given place; other properties are those of createVideo. */
+export const createVideoAt = (rect, properties) =>
+  createVideo({ ...DEVICE.video, getBoundingClientRect: () => toRect(rect), ...properties });
+
+/** Makes `document` contain a root element with the given rectangle and videos. */
+export function createRoot(document, videos, { rect = DEVICE.root, viewport = DEVICE.viewport } = {}) {
+  document.defaultView = viewport;
+  document.documentElement = {
+    localName: "html",
+    ownerDocument: document,
+    matches: () => false,
+    querySelectorAll: () => videos,
+    getBoundingClientRect: () => toRect(rect),
+  };
+  return document.documentElement;
+}
