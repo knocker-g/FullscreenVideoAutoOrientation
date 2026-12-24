@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Fullscreen Video Auto Orientation",
+  "version": "0.1.0",
+  "description": "Proof of concept: match screen orientation to fullscreen video on YouTube.",
+  "permissions": ["storage"],
+  "action": {
+    "default_title": "Fullscreen Video Auto Orientation"
+  },
+  "background": {
+    "service_worker": "service-worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ]
+}

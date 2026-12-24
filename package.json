@@ -1,0 +1,17 @@
+{
+  "name": "fullscreen-video-auto-orientation",
+  "version": "0.1.0",
+  "description": "Chromium MV3 proof of concept for matching screen orientation to fullscreen video on YouTube",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/build.js",
+    "test": "npm run build && node --test \"test/*.test.js\""
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
