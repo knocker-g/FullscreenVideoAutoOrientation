@@ -1,10 +1,11 @@
 # Fullscreen Video Auto Orientation
 
 A Chromium Manifest V3 extension that matches the screen orientation to the video being
-watched in fullscreen, on any HTTPS site.
+watched in fullscreen, on supported HTTPS pages.
 
-**Status: 0.2.0, release candidate.** This build has not been tried on a device yet; see
-[Verified and not verified](#verified-and-not-verified).
+**Chromium 0.2.0** · [Releases](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases) · [Report a problem](https://github.com/knocker-g/FullscreenVideoAutoOrientation/issues) · [MIT licence](LICENSE)
+
+Tested on one Android device with Quetta. Start a video, then use the site’s fullscreen button. The extension does not need a separate start button.
 
 Follows [ANDS](https://github.com/knocker-g/ai-native-development-standard) v0.1.0,
 profile M. This README also serves as the project charter while the project is this small.
@@ -67,7 +68,7 @@ Building, checking and distributing are described in [docs/maintenance.md](docs/
 
 ## Install, update and go back
 
-Install from a ZIP: extract it into an empty folder, open `chrome://extensions`, turn on
+Use the extension ZIP attached to the [release](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases), not the automatically generated source archive. In Quetta, import the ZIP as a local extension and reload open pages. For a browser that requires an unpacked extension, extract it into an empty folder, open `chrome://extensions`, turn on
 Developer mode, choose **Load unpacked** and select the folder that contains
 `manifest.json`. Some mobile browsers accept the ZIP itself. From source, run
 `npm ci && npm run build` and select `dist/chromium`.
@@ -75,7 +76,7 @@ Developer mode, choose **Load unpacked** and select the folder that contains
 - **Update:** replace the contents of the folder and press reload on the extension's card,
   or remove the extension and install the new ZIP. Then reload open pages; until then they
   keep the old script.
-- **From 0.1.0:** that version ran on `www.youtube.com` only. This one runs on all HTTPS
+- **From the 0.1.0 test builds:** that version ran on `www.youtube.com` only. This one runs on all HTTPS
   sites, so install it only if you agree to that.
 - **Go back:** install the older ZIP in the same way and reload open pages. Removing the
   extension also removes the setting, which then starts as on.
@@ -112,11 +113,10 @@ console, opened from `chrome://extensions`.
 - **Quetta for Android on one device, earlier 0.1.0 builds, `www.youtube.com` only:**
   landscape videos and a live stream turned the screen, a portrait video stayed upright,
   leaving fullscreen returned to portrait, and off worked, also during fullscreen.
-
-Not verified: this build on any device, real rotation on sites other than YouTube, public
-HTTPS sites, and other devices, browsers and Android versions.
+- **Quetta for Android, version 0.2.0 of this extension:** on one device, landscape and portrait videos on YouTube, a video on another HTTPS site and fullscreen without video behaved as expected. In this installation Quetta displayed no all-sites warning. The extension still runs on eligible HTTPS pages.
+- The toolbar was unavailable during this fullscreen trial, so the mid-session toggle was tested with browser stubs only for 0.2.0. Other devices and browser versions remain unverified.
 
 ## Licence and support
 
-No licence has been chosen yet, so no permission to reuse the code is granted. Support
-channels and supported browser versions are also undecided.
+[MIT](LICENSE). Support is provided on a best-effort basis through [GitHub Issues](https://github.com/knocker-g/FullscreenVideoAutoOrientation/issues).
+Include the extension, browser and OS versions, the type of video, steps to reproduce, and the expected and actual results. Remove private details from screenshots and logs. Do not post credentials, cookies or private links. There is no guaranteed response time or minimum supported browser version.

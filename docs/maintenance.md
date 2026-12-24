@@ -54,7 +54,10 @@ A package holds only `manifest.json`, two scripts built from `src/`, and eight i
 `scripts/generate-icons.js`. It contains no third-party runtime code. The only direct
 dependency is the build tool esbuild (MIT), which is not distributed.
 
-## Before publishing
+## GitHub release checklist
 
-Undecided: the licence, a support contact, the supported browser versions, and the privacy
-statement and access justification that a store may ask for.
+- Review the site access and privacy section of the README against the packaged manifest. Confirm the device evidence and unresolved limitations.
+- Use the exact tested ZIP. Attach the MIT licence alongside it and include the full notice in the release notes. Keep the notice with redistributed copies.
+- Verify the ZIP digest against the release notes. Never publish diagnostic builds, private metadata or local test evidence.
+- After explicit release approval, tag the reviewed commit, publish the release and check both downloads. Verify that GitHub Issues is enabled for best-effort support.
+- A store submission or a Firefox port requires a separate review.

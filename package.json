@@ -12,6 +12,7 @@
     "icons": "node scripts/generate-icons.js",
     "test": "npm run build && node --test \"test/*.test.js\""
   },
+  "license": "MIT",
   "devDependencies": {
     "esbuild": "0.28.2"
   }
