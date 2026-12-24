@@ -1,9 +1,11 @@
-# Fullscreen Video Auto Orientation
+**English** · [**日本語の使い方・インストール**](README.ja.md) · [Privacy policy](PRIVACY.md) · [プライバシーポリシー](PRIVACY.ja.md)
+
+# <img src="assets/icons/icon48.png" width="40" alt=""> Fullscreen Video Auto Orientation
 
 A Chromium Manifest V3 extension that matches the screen orientation to the video being
 watched in fullscreen, on supported HTTPS pages.
 
-**Chromium 0.2.0** · [Releases](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases) · [Report a problem](https://github.com/knocker-g/FullscreenVideoAutoOrientation/issues) · [MIT licence](LICENSE)
+[**Download Chromium 0.2.0 (ZIP)**](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases/download/v0.2.0/fvao-chromium-0.2.0.zip) · [Releases](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases) · [Report a problem](https://github.com/knocker-g/FullscreenVideoAutoOrientation/issues) · [MIT licence](LICENSE)
 
 Tested on one Android device with Quetta. Start a video, then use the site’s fullscreen button. The extension does not need a separate start button.
 
@@ -34,6 +36,8 @@ Building, checking and distributing are described in [docs/maintenance.md](docs/
   To return to the initial state, click until the badge is gone.
 
 ## Site access and privacy
+
+Read the full privacy policy in [English](PRIVACY.md) or [日本語](PRIVACY.ja.md).
 
 - The content script is loaded into the top frame of every `https://` page that the browser
   lets extensions run on, **including pages without any video**. There it only waits for
