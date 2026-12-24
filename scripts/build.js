@@ -1,4 +1,4 @@
-import { copyFile, mkdir, rm } from "node:fs/promises";
+import { copyFile, cp, mkdir, rm } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
@@ -35,6 +35,10 @@ await stage("bundle scripts", () =>
 
 await stage("copy manifest", () =>
   copyFile(`${root}manifests/chromium.json`, `${outdir}/manifest.json`),
+);
+
+await stage("copy icons", () =>
+  cp(`${root}assets/icons`, `${outdir}/icons`, { recursive: true }),
 );
 
 console.log("Built dist/chromium");
