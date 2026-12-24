@@ -14,7 +14,8 @@ function describeRect(element) {
  * with the same element makes a new one.
  */
 export function createOrientationController({ document, screen }) {
-  let enabled = null; // null until the setting is known; nothing is controlled before that
+  let isReady = false; // the first read has ended; nothing is locked or unlocked before that
+  let enabled = null; // latest known setting; a change can set it before the first read ends
   let session = null; // the latest ENTER that may still be controlled
   let lastSessionId = 0;
   let mayHoldLock = false;
@@ -93,7 +94,6 @@ export function createOrientationController({ document, screen }) {
   }
 
   function control(entered) {
-    entered.isEvaluated = true;
     if (document.fullscreenElement !== entered.element) {
       logInfo("enter discarded", { session: entered.id, reason: "stale" });
       return;
@@ -110,13 +110,13 @@ export function createOrientationController({ document, screen }) {
   }
 
   function handleEnter(element) {
-    session = { id: ++lastSessionId, element, isEvaluated: false };
+    session = { id: ++lastSessionId, element };
     logInfo("fullscreen enter", {
       session: session.id,
       element: element.localName,
       rect: describeRect(element),
     });
-    if (enabled === null) {
+    if (!isReady) {
       logInfo("enter waiting", { session: session.id, reason: "setting not read yet" });
     } else if (enabled) {
       control(session);
@@ -129,11 +129,7 @@ export function createOrientationController({ document, screen }) {
   function handleExit() {
     logInfo("fullscreen exit", { session: session?.id ?? null, enabled });
     session = null;
-    if (enabled) unlock("fullscreen exit");
-  }
-
-  function resumeWaitingEnter() {
-    if (session !== null && !session.isEvaluated) control(session);
+    if (isReady && enabled) unlock("fullscreen exit");
   }
 
   return {
@@ -144,32 +140,28 @@ export function createOrientationController({ document, screen }) {
       else handleExit();
     },
 
-    /** Applies the first read, unless a change notification has already overtaken it. */
+    /** Ends the wait for the first read, whose value counts only if no change came first. */
     initialize({ enabled: stored, source }) {
-      if (enabled !== null) {
-        logInfo("setting read ignored", { reason: "a newer change was received" });
-        return;
+      if (isReady) return;
+      isReady = true;
+      if (enabled === null) {
+        enabled = stored;
+        logInfo(enabled ? "enabled" : "disabled", { source });
+      } else {
+        logInfo("setting read ignored", { reason: "a newer change was received", enabled });
       }
-      enabled = stored;
-      logInfo(enabled ? "enabled" : "disabled", { source });
-      if (enabled) resumeWaitingEnter();
-      else session = null;
+      if (!enabled) session = null;
+      else if (session !== null) control(session);
     },
 
     handleEnabledChange({ previous, enabled: next }) {
       const wasEnabled = enabled ?? previous;
       enabled = next;
-      logInfo(enabled ? "enabled" : "disabled", { source: "change" });
-      if (!enabled) {
-        session = null;
-        if (wasEnabled && (document.fullscreenElement || mayHoldLock)) {
-          unlock("disabled during fullscreen");
-        }
-      } else if (wasEnabled) {
-        resumeWaitingEnter();
-      } else {
-        // An ENTER made while the extension was off stays uncontrolled.
-        session = null;
+      logInfo(enabled ? "enabled" : "disabled", { source: "change", isReady });
+      // Turning off ends the session, and turning on does not revive an ENTER made while off.
+      if (!wasEnabled || !enabled) session = null;
+      if (isReady && wasEnabled && !enabled && (document.fullscreenElement || mayHoldLock)) {
+        unlock("disabled during fullscreen");
       }
     },
   };

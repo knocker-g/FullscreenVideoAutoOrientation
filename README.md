@@ -19,6 +19,8 @@ profile M. This README also serves as the project charter while the project is t
 - **Fullscreen:** the decision is made once, on entering fullscreen, and the orientation is
   released on exit. Later changes to the video are not followed, and failures are logged
   but not retried.
+- **Start of a page:** nothing is locked or released until the stored setting has been read.
+  If it cannot be read, the extension counts as on.
 - **Toolbar icon:** a click turns the extension on or off for all tabs and is remembered.
   Off shows a pale icon with an `OFF` badge. Turning it off in fullscreen releases the
   orientation at once; turning it on again takes effect the next time fullscreen starts.

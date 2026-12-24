@@ -4,6 +4,7 @@ import { test } from "node:test";
 import vm from "node:vm";
 import { inflateSync } from "node:zlib";
 import { createBrowser, createChrome, createDeferred, createVideo, flush } from "./fakes.js";
+import { FIRST_READ_SCENARIOS } from "./first-read-scenarios.js";
 
 const dist = new URL("../dist/chromium/", import.meta.url);
 const read = (name) => readFile(new URL(name, dist), "utf8");
@@ -148,6 +149,32 @@ test("content bundle is wired from the events to the orientation API", async () 
   browser.change(null);
   assert.deepEqual(browser.calls, ["lock landscape", "unlock", "unlock"], "a removed key means on");
 });
+
+for (const { name, run, stored, expected } of FIRST_READ_SCENARIOS) {
+  for (const [result, end] of [
+    ["an old value", (read) => read.resolve(stored)],
+    ["a failure", (read) => read.reject(new Error("storage broken"))],
+  ]) {
+    test(`content bundle, first read pending: ${name}; the read ends with ${result}`, async () => {
+      const read = createDeferred();
+      const chrome = createChrome({ get: () => read.promise });
+      const { calls, change, document, screen } = createBrowser();
+      await start("content.js", { chrome, document, screen });
+      const video = createVideo();
+      run({
+        enter: () => change(video),
+        exit: () => change(null),
+        notify: (oldValue, newValue) =>
+          chrome.storage.onChanged.emit({ enabled: { oldValue, newValue } }, "local"),
+      });
+      await flush();
+      assert.deepEqual(calls, [], "before the read ends");
+      end(read);
+      await flush();
+      assert.deepEqual(calls, expected, "after the read ends");
+    });
+  }
+}
 
 test("content bundle stays inactive when the stored setting is off", async () => {
   const chrome = createChrome({ stored: { enabled: false } });

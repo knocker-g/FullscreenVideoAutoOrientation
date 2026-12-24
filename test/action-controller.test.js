@@ -114,13 +114,40 @@ test("a failed write keeps the stored state on show, and the next click works", 
   assert.deepEqual(shown(chrome), SHOWN_OFF);
 });
 
-test("a click after a failed read inverts the last known value", async (t) => {
+test("a failed read shows ON even after OFF was known, and does not write", async (t) => {
   const { action, chrome } = setup(t, { stored: { enabled: false } });
+  await action.sync();
+  assert.deepEqual(shown(chrome), SHOWN_OFF);
+  const { get } = chrome.storage.local;
+  chrome.storage.local.get = failing;
+  await action.sync();
+  assert.deepEqual(shown(chrome), SHOWN_ON);
+  assert.deepEqual(chrome.stored, { enabled: false });
+  chrome.storage.local.get = get;
+  await action.sync();
+  assert.deepEqual(shown(chrome), SHOWN_OFF, "the stored OFF is restored once it can be read");
+});
+
+for (const enabled of [true, false]) {
+  test(`a click while reads fail turns ON into OFF (stored: ${enabled})`, async (t) => {
+    const { action, chrome } = setup(t, { stored: { enabled } });
+    await action.sync();
+    chrome.storage.local.get = failing;
+    await action.toggle();
+    await flush();
+    assert.deepEqual(chrome.stored, { enabled: false });
+    assert.deepEqual(shown(chrome), SHOWN_OFF, "a successful write is shown");
+  });
+}
+
+test("a click while reads and writes both fail shows ON and changes nothing", async (t) => {
+  const { action, chrome, console } = setup(t, { stored: { enabled: false }, set: failing });
   await action.sync();
   chrome.storage.local.get = failing;
   await action.toggle();
-  assert.deepEqual(chrome.stored, { enabled: true });
+  assert.deepEqual(chrome.stored, { enabled: false });
   assert.deepEqual(shown(chrome), SHOWN_ON);
+  assert.ok(console.has('setting write failed {"requested":false'));
 });
 
 test("a failed toolbar update is identified and repaired by the next sync", async (t) => {

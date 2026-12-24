@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createOrientationController } from "../src/chromium/orientation-controller.js";
 import { captureConsole, createBrowser, createDeferred, createVideo, flush } from "./fakes.js";
+import { FIRST_READ_SCENARIOS } from "./first-read-scenarios.js";
 
 const ON = { enabled: true, source: "stored" };
 const OFF = { enabled: false, source: "stored" };
@@ -168,8 +169,29 @@ test("turning off during the first read drops the waiting enter", (t) => {
   controller.handleEnabledChange(TURNED_OFF);
   controller.initialize(ON);
   controller.handleEnabledChange(TURNED_ON);
-  assert.deepEqual(calls, ["unlock"]);
+  assert.deepEqual(calls, []);
 });
+
+for (const { name, run, stored, expected } of FIRST_READ_SCENARIOS) {
+  for (const [result, read] of [
+    ["an old value", { enabled: stored.enabled !== false, source: "stored" }],
+    ["a failure", { enabled: true, source: "failed" }],
+  ]) {
+    test(`first read pending: ${name}; the read ends with ${result}`, (t) => {
+      const { calls, change, controller } = setup(t);
+      const video = createVideo();
+      run({
+        enter: () => change(video),
+        exit: () => change(null),
+        notify: (oldValue, newValue) =>
+          controller.handleEnabledChange({ previous: oldValue !== false, enabled: newValue }),
+      });
+      assert.deepEqual(calls, [], "before the read ends");
+      controller.initialize(read);
+      assert.deepEqual(calls, expected, "after the read ends");
+    });
+  }
+}
 
 // Toggling.
 

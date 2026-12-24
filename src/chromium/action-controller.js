@@ -13,20 +13,12 @@ const OFF_ICONS = iconPaths("_off");
  * overwrite a newer state.
  */
 export function createActionController() {
-  let known = null; // last value seen; used only when a read fails
   let shown = null; // value the toolbar shows completely, or null if unsure
   let queue = Promise.resolve();
 
   function enqueue(name, task) {
     queue = queue.then(task).catch((error) => logFailure(`${name} failed`, describeError(error)));
     return queue;
-  }
-
-  async function read() {
-    const result = await readEnabled();
-    if (result.source === "failed") return { ...result, enabled: known ?? result.enabled };
-    known = result.enabled;
-    return result;
   }
 
   async function show(enabled) {
@@ -62,22 +54,24 @@ export function createActionController() {
   }
 
   async function sync() {
-    const { enabled } = await read();
+    const { enabled } = await readEnabled();
     await show(enabled);
   }
 
   return {
     sync: () => enqueue("toolbar sync", sync),
 
-    handleEnabledChange({ enabled }) {
-      known = enabled;
-      return enqueue("toolbar sync", sync);
-    },
+    /** Reads again so that quick clicks do not flicker; the notified value covers a failed read. */
+    handleEnabledChange: ({ enabled: notified }) =>
+      enqueue("toolbar sync", async () => {
+        const { enabled, source } = await readEnabled();
+        await show(source === "failed" ? notified : enabled);
+      }),
 
     /** Stores the default on first install only; a failed read is not a missing key. */
     install: () =>
       enqueue("install", async () => {
-        const { source } = await read();
+        const { source } = await readEnabled();
         if (source === "missing") {
           await writeEnabled(true);
           logInfo("default setting stored", { enabled: true });
@@ -86,16 +80,17 @@ export function createActionController() {
 
     toggle: () =>
       enqueue("toggle", async () => {
-        const { enabled, source } = await read();
+        const { enabled, source } = await readEnabled();
         const next = !enabled;
         try {
           await writeEnabled(next);
-          known = next;
           logInfo(next ? "enabled" : "disabled", { source: "toolbar", previous: source });
         } catch (error) {
           logFailure("setting write failed", { requested: next, ...describeError(error) });
+          await show(enabled);
+          return;
         }
-        await sync();
+        await show(next);
       }),
   };
 }
