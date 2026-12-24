@@ -1,13 +1,14 @@
 # Fullscreen Video Auto Orientation
 
-A Chromium Manifest V3 extension that aims to match the screen orientation to the
-video being watched in fullscreen on YouTube.
+A Chromium Manifest V3 extension that matches the screen orientation to the video being
+watched in fullscreen, on any HTTPS site.
 
-**Status: proof of concept, working on one device.** It has been tried by hand on Quetta
-for Android with the desktop site; see [Verified and not verified](#verified-and-not-verified).
+**Status: 0.2.0, release candidate.** This build has not been tried on a device yet; see
+[Verified and not verified](#verified-and-not-verified).
 
 Follows [ANDS](https://github.com/knocker-g/ai-native-development-standard) v0.1.0,
 profile M. This README also serves as the project charter while the project is this small.
+Building, checking and distributing are described in [docs/maintenance.md](docs/maintenance.md).
 
 ## Behaviour
 
@@ -21,6 +22,9 @@ profile M. This README also serves as the project charter while the project is t
 - **Fullscreen:** the decision is made once, on entering fullscreen, and the orientation is
   released on exit. Later changes to the video are not followed, and failures are logged
   but not retried.
+- **Other fullscreen pages:** the extension releases the orientation only while a request of
+  its own is pending or granted. Without a suitable video, or after a refused request, it
+  leaves the orientation alone.
 - **Start of a page:** nothing is locked or released until the stored setting has been read.
   If it cannot be read, the extension counts as on.
 - **Toolbar icon:** a click turns the extension on or off for all tabs and is remembered.
@@ -28,71 +32,91 @@ profile M. This README also serves as the project charter while the project is t
   orientation at once; turning it on again takes effect the next time fullscreen starts.
   To return to the initial state, click until the badge is gone.
 
+## Site access and privacy
+
+- The content script is loaded into the top frame of every `https://` page that the browser
+  lets extensions run on, **including pages without any video**. There it only waits for
+  fullscreen to start or end; it looks for videos only when fullscreen starts.
+- **Off means that the orientation is not controlled.** The script is still loaded. To keep
+  it off pages altogether, disable or remove the extension, or limit its site access in the
+  browser's extension settings if the browser offers that.
+- It is not loaded on HTTP pages, local files or inside iframes.
+- The only stored data is the on/off setting, in the browser's local extension storage.
+- Nothing is sent anywhere: no network requests, telemetry or remote code. Page addresses,
+  titles and contents are neither stored nor logged.
+
 ## Constraints
 
-- Runs only on `https://www.youtube.com/*`, in the top frame and the isolated world.
-- Requests only the `storage` permission, for the on/off setting. No host permissions.
-- Uses only the standard Fullscreen and Screen Orientation APIs, without polling or
-  dependence on YouTube's internal APIs, classes or ids.
-- No network requests, telemetry, remote code, credential access or private APIs.
+- Matches exactly `https://*/*`, in the top frame and the isolated world.
+- Requests only the `storage` permission. No `host_permissions` or optional permissions.
+- Uses only the standard Fullscreen and Screen Orientation APIs, without polling, private
+  APIs or handling for particular sites.
 - `src/core/` must not depend on browser globals or on code outside that directory.
 
-## Setup
+## Known limits
 
-Requires Node.js 22 or later (checked with 24.12.0) and npm.
+- A page's own orientation lock cannot be told apart from ours. If the page locks the
+  orientation while a request of ours is in force, leaving fullscreen releases it as well.
+- If something other than a video is fullscreen but contains a video, such as an article or
+  a game with a clip, that video decides the orientation.
+- Videos in iframes, which many sites use to embed players, and in shadow trees are not
+  handled.
+- Browsers without orientation lock, such as those on most desktops, refuse the request.
+- Chat can cover part of the video in fullscreen. This also happens with the extension off;
+  the extension does not change the page layout.
 
-```sh
-npm ci
-npm run build   # writes dist/chromium/
-npm test        # rebuilds, then inspects the output and the core boundary
-```
+## Install, update and go back
 
-## Load unpacked
+Install from a ZIP: extract it into an empty folder, open `chrome://extensions`, turn on
+Developer mode, choose **Load unpacked** and select the folder that contains
+`manifest.json`. Some mobile browsers accept the ZIP itself. From source, run
+`npm ci && npm run build` and select `dist/chromium`.
 
-1. Run `npm run build`.
-2. Open `chrome://extensions` and turn on Developer mode.
-3. Choose **Load unpacked** and select `dist/chromium`.
+- **Update:** replace the contents of the folder and press reload on the extension's card,
+  or remove the extension and install the new ZIP. Then reload open pages; until then they
+  keep the old script.
+- **From 0.1.0:** that version ran on `www.youtube.com` only. This one runs on all HTTPS
+  sites, so install it only if you agree to that.
+- **Go back:** install the older ZIP in the same way and reload open pages. Removing the
+  extension also removes the setting, which then starts as on.
 
-After reloading the extension, also reload open YouTube tabs; they keep the old script.
+## Troubleshooting
 
-## Diagnostics
+Normal use writes nothing. Failures are written to the local console only, with an `[FVAO]`
+prefix, a fixed description and the kind of error. Error messages are left out because they
+can contain page content. `session` counts the times fullscreen started on that page.
 
-Both scripts log to the local console only, with an `[FVAO]` prefix. The page's console
-shows each fullscreen session: its number, the element and video sizes, whether the element
-or the viewport was used to measure visibility, the compared areas, the target or the
-reason for doing nothing, and the result of each lock and unlock. These are the values the
-decision used; nothing is measured only for the log. The
-worker's console, opened from `chrome://extensions`, shows setting and toolbar changes.
-Video URLs, titles and other page content are not logged.
+| Entry | Meaning |
+| --- | --- |
+| `lock rejected`, `lock threw` | The browser refused the orientation; `cause` tells how |
+| `lock unavailable`, `unlock unavailable` | The browser lacks the API |
+| `unlock failed` | The release failed; the next exit tries again |
+| `evaluation failed` | The page could not be read; `stage` is measurement, selection or decision |
+| `setting read failed`, `setting write failed` | Extension storage failed |
+| `toolbar update failed` | The icon or badge could not be drawn; `step` tells which |
+| `toolbar sync failed`, `install failed`, `toggle failed` | An unexpected error in the worker |
+| `content startup failed`, `worker startup failed` | The script could not start |
 
-`lock cancelled` is normal when fullscreen ends early. `lock rejected`, `lock threw` and
-`unavailable` mean that the browser refused or lacks the API. `evaluation failed` means that
-the page could not be read; its `stage` tells where. No lock is requested for that session,
-and the next time fullscreen starts is handled normally.
-
-## Layout
-
-- `manifests/chromium.json`: manifest source; keep its version equal to `package.json`
-- `src/core/`: browser-independent video selection and orientation policy
-- `src/chromium/`: content script (fullscreen and orientation) and service worker (setting
-  and toolbar), which esbuild bundles into classic scripts
-- `assets/icons/`: generated by `npm run icons` from `scripts/generate-icons.js`
-- `scripts/`: build and core boundary check
-- `test/`: `node:test` checks, including a scan of the source and output for forbidden APIs
+Page entries appear in the page's console, and setting and toolbar entries in the worker's
+console, opened from `chrome://extensions`.
 
 ## Verified and not verified
 
-The automated checks inspect files and run the code against stubs, including fake DOM
-elements. They do not show how a browser orders its events or lays out a page.
+- **Automated tests** inspect the files and run the code against stubs. They do not show how
+  a browser behaves.
+- **Desktop Chrome 159, headless, local pages:** this build was loaded as an extension. It
+  ran on an HTTPS page with a test certificate, in the top frame only, and not on an HTTP
+  page. Real fullscreen changes with a video, a container, several videos, no video, a square
+  video, iframes and a shadow tree led to the expected requests. The orientation API was
+  replaced to record them, because desktop Chrome refuses the lock.
+- **Quetta for Android on one device, earlier 0.1.0 builds, `www.youtube.com` only:**
+  landscape videos and a live stream turned the screen, a portrait video stayed upright,
+  leaving fullscreen returned to portrait, and off worked, also during fullscreen.
 
-Tried by hand on one device with Quetta for Android and `www.youtube.com`:
+Not verified: this build on any device, real rotation on sites other than YouTube, public
+HTTPS sites, and other devices, browsers and Android versions.
 
-- Landscape videos turned the screen, with and without chat, and so did a live stream.
-- A portrait video was shown upright, and leaving fullscreen returned to portrait.
-- Nothing was controlled while off, and turning off in fullscreen released the orientation.
+## Licence and support
 
-Not verified: other devices, browsers and Android versions, combinations not listed above,
-and the build made after these trials, which changed how the page is measured for the log.
-
-Known limit: chat can cover part of the video in fullscreen. This also happens with the
-extension off, and the extension does not change the page layout.
+No licence has been chosen yet, so no permission to reuse the code is granted. Support
+channels and supported browser versions are also undecided.

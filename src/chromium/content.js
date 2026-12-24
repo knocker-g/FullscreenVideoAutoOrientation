@@ -1,10 +1,8 @@
-import { logInfo } from "./diagnostics.js";
 import { onEnabledChanged, readEnabled } from "./enabled-setting.js";
 import { createOrientationController } from "./orientation-controller.js";
 import { runStage } from "./run-stage.js";
 
 runStage("content startup", () => {
-  const { version } = chrome.runtime.getManifest();
   const controller = createOrientationController({ document, screen });
 
   // Listeners come first so that nothing is missed while the setting is being read.
@@ -14,10 +12,4 @@ runStage("content startup", () => {
     if (event.isTrusted) controller.handleFullscreenChange();
   });
   readEnabled().then(controller.initialize);
-
-  logInfo("content script loaded", {
-    version,
-    canLock: typeof screen.orientation?.lock === "function",
-    canUnlock: typeof screen.orientation?.unlock === "function",
-  });
 });

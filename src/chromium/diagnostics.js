@@ -1,20 +1,23 @@
-// Local console only. Entries are single strings so they can be copied from a remote console.
-function format(event, details) {
-  return details === undefined ? `[FVAO] ${event}` : `[FVAO] ${event} ${JSON.stringify(details)}`;
-}
-
-export function logInfo(event, details) {
-  console.info(format(event, details));
-}
+// Failures only, in the local console only. Entries hold fixed words, booleans and session
+// numbers: error messages are never written, because they can contain page content.
+const KNOWN_CAUSES = new Set([
+  "AbortError",
+  "Error",
+  "InvalidStateError",
+  "NotAllowedError",
+  "NotSupportedError",
+  "RangeError",
+  "ReferenceError",
+  "SecurityError",
+  "TypeError",
+]);
 
 export function logFailure(event, details) {
-  console.warn(format(event, details));
+  console.warn(`[FVAO] ${event}${details === undefined ? "" : ` ${JSON.stringify(details)}`}`);
 }
 
-/** Name and message of an error, without any URL the message may contain. */
-export function describeError(error) {
-  const message = String(error?.message ?? error)
-    .replace(/[a-z][a-z\d+.-]*:\/\/\S+/gi, "[url]")
-    .slice(0, 200);
-  return { name: String(error?.name ?? "Unknown"), message };
+/** Name of a known kind of error, or "other". */
+export function classifyError(error) {
+  const name = error?.name;
+  return KNOWN_CAUSES.has(name) ? name : "other";
 }

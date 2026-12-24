@@ -169,6 +169,27 @@ test("an unchanged state is not drawn again", async (t) => {
   assert.equal(chrome.actionCalls.length, count);
 });
 
+test("normal use writes nothing to the console", async (t) => {
+  const { action, console } = setup(t);
+  await action.install();
+  await action.sync();
+  await action.toggle();
+  await action.toggle();
+  await flush();
+  assert.deepEqual(console.entries, []);
+});
+
+test("failures are classified without their text", async (t) => {
+  const { action, chrome, console } = setup(t, { get: failing, set: failing, fail: new Set(["setBadgeText"]) });
+  await action.toggle();
+  assert.deepEqual(chrome.stored, {});
+  assert.deepEqual(console.entries, [
+    'warn [FVAO] setting read failed {"cause":"Error"}',
+    'warn [FVAO] setting write failed {"requested":false,"cause":"Error"}',
+    'warn [FVAO] toolbar update failed {"step":"badge text","enabled":true,"cause":"Error"}',
+  ]);
+});
+
 test("the badge works without the text colour API", async (t) => {
   const { action, chrome, console } = setup(t, { stored: { enabled: false }, textColor: false });
   await action.sync();

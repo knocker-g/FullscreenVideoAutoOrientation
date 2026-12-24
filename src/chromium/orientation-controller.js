@@ -1,135 +1,107 @@
-import { computeOrientationAreas, decideOrientation } from "../core/orientation-policy.js";
+import { decideOrientation } from "../core/orientation-policy.js";
 import { selectPrimaryVideo } from "../core/video-selection.js";
-import { describeError, logFailure, logInfo } from "./diagnostics.js";
+import { classifyError, logFailure } from "./diagnostics.js";
 import { snapshotVideos } from "./video-snapshot.js";
 
 /**
  * Locks the orientation once per fullscreen session and releases it on exit or when
  * the extension is turned off. A session is one ENTER, so leaving and re-entering
  * with the same element makes a new one.
+ *
+ * Only the extension's own requests are ever released. On pages where it requested nothing,
+ * or where its request failed, an unlock could undo a lock made by the page itself.
  */
 export function createOrientationController({ document, screen }) {
-  let isReady = false; // the first read has ended; nothing is locked or unlocked before that
+  let isReady = false; // the first read has ended; nothing is locked before that
   let enabled = null; // latest known setting; a change can set it before the first read ends
   let session = null; // the latest ENTER that may still be controlled
   let lastSessionId = 0;
-  let mayHoldLock = false;
+  let lastRequest = null;
+  // Own requests that are pending or were granted and have not been released. There can be
+  // several, because a granted lock stays in force until a newer request is granted.
+  const requests = new Set();
 
-  function unlock(reason) {
-    logInfo("unlock requested", { reason });
+  /** Releases our lock, pending or granted; does nothing if there is none. */
+  function release() {
+    if (requests.size === 0) return;
     if (typeof screen.orientation?.unlock !== "function") {
       logFailure("unlock unavailable");
       return;
     }
     try {
       screen.orientation.unlock();
-      mayHoldLock = false;
-      logInfo("unlock done");
+      requests.clear();
     } catch (error) {
-      logFailure("unlock failed", describeError(error));
+      // The requests are kept, so that the next exit tries again.
+      logFailure("unlock failed", { cause: classifyError(error) });
     }
+  }
+
+  function handleRejection(request, error) {
+    // A later lock or unlock cancels a pending request; that is not a failure.
+    if (error?.name !== "AbortError") {
+      logFailure("lock rejected", { session: request.session, cause: classifyError(error) });
+    }
+    // Nothing to do for a request that was released, or that a newer one has followed.
+    if (requests.delete(request) && request === lastRequest) release();
   }
 
   function lock(target, id) {
     if (typeof screen.orientation?.lock !== "function") {
       logFailure("lock unavailable", { session: id });
+      release();
       return;
     }
-    logInfo("lock requested", { session: id, target });
     let result;
     try {
       result = screen.orientation.lock(target);
     } catch (error) {
-      logFailure("lock threw", { session: id, ...describeError(error) });
+      logFailure("lock threw", { session: id, cause: classifyError(error) });
+      release();
       return;
     }
-    mayHoldLock = true;
-    // The outcome is only logged: it may arrive after a newer session has started.
-    Promise.resolve(result).then(
-      () => logInfo("lock resolved", { session: id, stale: session?.id !== id }),
-      (error) => {
-        const details = { session: id, stale: session?.id !== id, ...describeError(error) };
-        // A later lock or unlock cancels a pending request; that is not a failure.
-        if (error?.name === "AbortError") logInfo("lock cancelled", details);
-        else logFailure("lock rejected", details);
-      },
-    );
+    const request = { session: id };
+    lastRequest = request;
+    requests.add(request);
+    Promise.resolve(result).catch((error) => handleRejection(request, error));
   }
 
   /** Throws if the page cannot be read; `entered.stage` then tells how far it got. */
   function chooseTarget(entered) {
-    const { id } = entered;
     entered.stage = "measurement";
-    const { candidates, rects, bounds } = snapshotVideos(entered.element);
+    const { candidates } = snapshotVideos(entered.element);
     entered.stage = "selection";
-    logInfo("bounds measured", {
-      session: id,
-      source: bounds.source,
-      measured: bounds.measured,
-      used: { width: bounds.rect.width, height: bounds.rect.height },
-    });
-    logInfo("videos found", { session: id, count: candidates.length });
     const selected = selectPrimaryVideo(candidates);
-    if (selected === null) {
-      logInfo("no target", { session: id, reason: "no usable video" });
-      return null;
-    }
-    const { id: video, ...properties } = selected;
-    const { left, top, width, height } = rects.get(video);
-    logInfo("video selected", {
-      session: id,
-      video,
-      ...properties,
-      rect: { left, top, width, height },
-    });
-
+    if (selected === null) return null;
     entered.stage = "decision";
-    const { width: screenWidth, height: screenHeight } = screen;
-    const dimensions = [selected.videoWidth, selected.videoHeight, screenWidth, screenHeight];
-    const areas = computeOrientationAreas(...dimensions);
-    logInfo("areas compared", { session: id, screenWidth, screenHeight, ...areas });
-    const target = decideOrientation(...dimensions);
-    if (target === null) {
-      const reason = areas === null ? "invalid dimensions" : "gain below threshold";
-      logInfo("no target", { session: id, reason });
-    }
-    return target;
+    return decideOrientation(selected.videoWidth, selected.videoHeight, screen.width, screen.height);
   }
 
   function control(entered) {
-    if (document.fullscreenElement !== entered.element) {
-      logInfo("enter discarded", { session: entered.id, reason: "stale" });
-      return;
-    }
+    // Fullscreen may have moved on already, with its event still to come.
+    if (document.fullscreenElement !== entered.element) return;
     let target = null;
     try {
       target = chooseTarget(entered);
     } catch (error) {
       const { id, stage } = entered;
-      logFailure("evaluation failed", { session: id, stage, ...describeError(error) });
+      logFailure("evaluation failed", { session: id, stage, cause: classifyError(error) });
     }
     if (target !== null) lock(target, entered.id);
     // Fullscreen can move to another element without an exit in between.
-    else if (mayHoldLock) unlock("previous session replaced");
+    else release();
   }
 
   function handleEnter(element) {
     session = { id: ++lastSessionId, element };
-    logInfo("fullscreen enter", { session: session.id, element: element.localName });
-    if (!isReady) {
-      logInfo("enter waiting", { session: session.id, reason: "setting not read yet" });
-    } else if (enabled) {
-      control(session);
-    } else {
-      logInfo("enter ignored", { session: session.id, reason: "disabled" });
-      session = null;
-    }
+    if (!isReady) return; // initialize() controls it
+    if (enabled) control(session);
+    else session = null;
   }
 
   function handleExit() {
-    logInfo("fullscreen exit", { session: session?.id ?? null, enabled });
     session = null;
-    if (isReady && enabled) unlock("fullscreen exit");
+    release();
   }
 
   return {
@@ -141,15 +113,10 @@ export function createOrientationController({ document, screen }) {
     },
 
     /** Ends the wait for the first read, whose value counts only if no change came first. */
-    initialize({ enabled: stored, source }) {
+    initialize({ enabled: stored }) {
       if (isReady) return;
       isReady = true;
-      if (enabled === null) {
-        enabled = stored;
-        logInfo(enabled ? "enabled" : "disabled", { source });
-      } else {
-        logInfo("setting read ignored", { reason: "a newer change was received", enabled });
-      }
+      enabled ??= stored;
       if (!enabled) session = null;
       else if (session !== null) control(session);
     },
@@ -157,12 +124,9 @@ export function createOrientationController({ document, screen }) {
     handleEnabledChange({ previous, enabled: next }) {
       const wasEnabled = enabled ?? previous;
       enabled = next;
-      logInfo(enabled ? "enabled" : "disabled", { source: "change", isReady });
       // Turning off ends the session, and turning on does not revive an ENTER made while off.
       if (!wasEnabled || !enabled) session = null;
-      if (isReady && wasEnabled && !enabled && (document.fullscreenElement || mayHoldLock)) {
-        unlock("disabled during fullscreen");
-      }
+      if (wasEnabled && !enabled) release();
     },
   };
 }

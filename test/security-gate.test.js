@@ -21,6 +21,7 @@ const targets = { source: await readScripts("src"), dist: await readScripts("dis
 
 // [item, forbidden pattern, a sample that must be caught so that the pattern is known to work]
 const RULES = [
+  ["site-specific handling", /youtube|\bhost(?:name)?\b|\borigin\b/i, "location.hostname"],
   ["YouTube internal API", /youtubei|innertube|ytcfg|ytInitial|movie_player/i, 'post("/youtubei/v1/player")'],
   ["YouTube-specific class or id", /\bytd?-|\bytp-|html5-|getElementById|getElementsBy|\.className|classList/, 'find(".ytp-button")'],
   ["network access", /\bfetch\b|XMLHttpRequest|WebSocket|WebTransport|EventSource|sendBeacon|RTCPeerConnection/, "fetch(x)"],
@@ -33,6 +34,7 @@ const RULES = [
   ["telemetry or analytics", /telemetry|analytics|gtag|sentry/i, "gtag('event')"],
   ["extension messaging or MAIN world", /sendMessage|postMessage|onMessage|\.connect\b|["']MAIN["']/, "chrome.runtime.sendMessage(x)"],
   ["access to frames or shadow trees", /contentDocument|contentWindow|\.frames\b|shadowRoot|composedPath/, "frame.contentDocument"],
+  ["routine logging or error text", /console\.(?!warn\b)|\.message\b|\.stack\b|\bcause: error\b/, "console.info(error.message)"],
   ["page URL or title", /currentSrc|\.src\b|\blocation\b|baseURI|document\.(title|URL)|textContent|innerText/, "video.currentSrc"],
 ];
 
@@ -55,6 +57,14 @@ test("the only DOM query is for video elements", () => {
   }
 });
 
+test("the console is written in one place", () => {
+  for (const files of Object.values(targets)) {
+    const uses = files.filter(({ name }) => !name.endsWith("diagnostics.js")).flatMap(({ code }) => code.match(/\bconsole\b/g) ?? []);
+    // Each bundle contains the one use of diagnostics.js.
+    assert.equal(uses.length, files === targets.dist ? files.length : 0);
+  }
+});
+
 test("only the approved extension APIs are used", () => {
   for (const files of Object.values(targets)) {
     const used = files.flatMap(({ code }) => code.match(/\bchrome\.\w+(?:\.\w+)?/g) ?? []);
@@ -64,7 +74,6 @@ test("only the approved extension APIs are used", () => {
       "chrome.action.setBadgeText",
       "chrome.action.setBadgeTextColor",
       "chrome.action.setIcon",
-      "chrome.runtime.getManifest",
       "chrome.runtime.onInstalled",
       "chrome.runtime.onStartup",
       "chrome.storage.local",

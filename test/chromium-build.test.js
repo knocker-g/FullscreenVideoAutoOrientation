@@ -62,14 +62,14 @@ test("manifest requests only the storage permission", () => {
   assert.deepEqual(manifest.permissions, ["storage"]);
 });
 
-test("content script is static, YouTube-only, top-frame, isolated and idle", () => {
+test("content script is static, HTTPS-only, top-frame, isolated and idle", () => {
   assert.equal(manifest.content_scripts.length, 1);
   const { world = "ISOLATED", all_frames = false, run_at = "document_idle", ...rest } = contentScript;
   assert.equal(world, "ISOLATED");
   assert.equal(all_frames, false);
   assert.equal(run_at, "document_idle");
   // Exact match also rejects additions such as match_about_blank.
-  assert.deepEqual(rest, { matches: ["https://www.youtube.com/*"], js: ["content.js"] });
+  assert.deepEqual(rest, { matches: ["https://*/*"], js: ["content.js"] });
 });
 
 test("action has no popup and the worker is a classic script", () => {
@@ -130,7 +130,8 @@ test("worker contains no DOM, fullscreen or orientation handling", async () => {
 async function start(name, globals) {
   const messages = [];
   const log = (message) => messages.push(message);
-  vm.runInNewContext(await read(name), { console: { info: log, warn: log }, ...globals });
+  const console = { debug: log, log, info: log, warn: log, error: log };
+  vm.runInNewContext(await read(name), { console, ...globals });
   return messages;
 }
 
@@ -139,7 +140,6 @@ test("content bundle is wired from the events to the orientation API", async () 
   const chrome = createChrome({ get: () => read.promise });
   const browser = createBrowser();
   const messages = await start("content.js", { chrome, document: browser.document, screen: browser.screen });
-  assert.ok(messages.some((message) => message.includes(`"version":"${manifest.version}"`)));
 
   browser.change(createVideo());
   await flush();
@@ -157,7 +157,10 @@ test("content bundle is wired from the events to the orientation API", async () 
   assert.deepEqual(browser.calls, ["lock landscape", "unlock"]);
   chrome.storage.onChanged.emit({ enabled: { oldValue: false } }, "local");
   browser.change(null);
-  assert.deepEqual(browser.calls, ["lock landscape", "unlock", "unlock"], "a removed key means on");
+  assert.deepEqual(browser.calls, ["lock landscape", "unlock"], "there is nothing left to release");
+  browser.change(createVideo());
+  assert.equal(browser.calls.at(-1), "lock landscape", "a removed key means on");
+  assert.deepEqual(messages, [], "normal use is not logged");
 });
 
 for (const { name, run, stored, expected } of FIRST_READ_SCENARIOS) {
@@ -189,9 +192,9 @@ for (const { name, run, stored, expected } of FIRST_READ_SCENARIOS) {
 for (const [name, { stored = { enabled: true }, rect = DEVICE.firstRect, video, ...root }, expected] of [
   ["locks once and unlocks on exit", {}, ["lock landscape", "unlock"]],
   ["does nothing when off", { stored: { enabled: false } }, []],
-  ["finds no video outside the viewport", { rect: [0, 923, 411, 1154] }, ["unlock"]],
-  ["finds no video without metadata", { video: { videoWidth: 0, videoHeight: 0 } }, ["unlock"]],
-  ["finds no video with an invalid viewport", { viewport: { innerWidth: 411, innerHeight: 0 } }, ["unlock"]],
+  ["finds no video outside the viewport", { rect: [0, 923, 411, 1154] }, []],
+  ["finds no video without metadata", { video: { videoWidth: 0, videoHeight: 0 } }, []],
+  ["finds no video with an invalid viewport", { viewport: { innerWidth: 411, innerHeight: 0 } }, []],
 ]) {
   test(`content bundle, device values with a fullscreen root without height: ${name}`, async () => {
     const chrome = createChrome({ stored });
@@ -204,10 +207,7 @@ for (const [name, { stored = { enabled: true }, rect = DEVICE.firstRect, video, 
     await flush();
     change(null);
     assert.deepEqual(calls, expected);
-    const source = root.viewport ? "element" : "viewport";
-    const bounds = messages.filter((message) => message.includes("bounds measured"));
-    assert.equal(bounds.length, stored.enabled ? 1 : 0);
-    assert.ok(bounds.every((message) => message.includes(`"source":"${source}","measured":{"width":411.4,"height":0}`)));
+    assert.deepEqual(messages, []);
   });
 }
 
@@ -218,11 +218,11 @@ test("content bundle contains a failed measurement and works on the next enter",
   await flush();
   change(createMeasuredVideo({ failAt: [1] })); // would throw here if it escaped the listener
   change(null);
-  assert.deepEqual(calls, ["unlock"]);
-  assert.equal(messages.filter((message) => message.includes('"stage":"measurement"')).length, 1);
+  assert.deepEqual(calls, []);
+  assert.deepEqual(messages, ['[FVAO] evaluation failed {"session":1,"stage":"measurement","cause":"Error"}']);
   const video = createMeasuredVideo({ failAt: [3, 4, 5] });
   change(video);
-  assert.deepEqual(calls, ["unlock", "lock landscape"]);
+  assert.deepEqual(calls, ["lock landscape"]);
   assert.equal(video.measurements, 2);
 });
 
@@ -257,11 +257,11 @@ for (const [name, stage] of [
   ["content.js", "content startup"],
   ["service-worker.js", "worker startup"],
 ]) {
-  test(`${name} surfaces a startup failure with its stage and cause`, async () => {
+  test(`${name} surfaces a startup failure with only its stage and kind`, async () => {
     const code = await read(name);
     assert.throws(
-      () => vm.runInNewContext(code, { chrome: {}, console: {} }),
-      (error) => error.message.startsWith(`[FVAO] ${stage} failed: `) && error.cause?.name === "TypeError",
+      () => vm.runInNewContext(code, { chrome: {}, console: {}, document: {}, screen: {} }),
+      (error) => error.message === `[FVAO] ${stage} failed: TypeError` && !("cause" in error),
     );
   });
 }

@@ -1,7 +1,7 @@
 {
   "name": "fullscreen-video-auto-orientation",
-  "version": "0.1.0",
-  "description": "Chromium MV3 proof of concept for matching screen orientation to fullscreen video on YouTube",
+  "version": "0.2.0",
+  "description": "Chromium MV3 extension that matches the screen orientation to the video shown in fullscreen",
   "private": true,
   "type": "module",
   "engines": {

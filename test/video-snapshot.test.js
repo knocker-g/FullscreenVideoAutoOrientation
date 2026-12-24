@@ -102,7 +102,6 @@ for (const [name, rect, area] of [
     assert.equal(decideOrientation(selected.videoWidth, selected.videoHeight, width, height), "landscape");
     assert.deepEqual(snapshot.bounds, {
       source: "viewport",
-      measured: { width: 411.4, height: 0 },
       rect: { left: 0, top: 0, right: 411, bottom: 923, width: 411, height: 923 },
     });
   });

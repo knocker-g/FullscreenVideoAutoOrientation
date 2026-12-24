@@ -1,4 +1,4 @@
-import { describeError, logFailure } from "./diagnostics.js";
+import { classifyError, logFailure } from "./diagnostics.js";
 
 const KEY = "enabled";
 
@@ -17,7 +17,7 @@ export async function readEnabled() {
       value === undefined ? "missing" : typeof value === "boolean" ? "stored" : "invalid";
     return { enabled: toEnabled(value), source };
   } catch (error) {
-    logFailure("setting read failed", describeError(error));
+    logFailure("setting read failed", { cause: classifyError(error) });
     return { enabled: true, source: "failed" };
   }
 }

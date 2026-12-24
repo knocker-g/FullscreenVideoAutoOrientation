@@ -48,25 +48,23 @@ test("requests the lock even if the screen already has that orientation", (t) =>
   assert.deepEqual(calls, ["lock landscape"]);
 });
 
-for (const [name, element, reason] of [
-  ["a square video", createVideo({ width: 1000, height: 1000 }), "gain below threshold"],
-  ["a video without metadata", createVideo({ width: 0, height: 0 }), "no usable video"],
-  ["no video", createVideo({ localName: "div", matches: () => false }), "no usable video"],
+for (const [name, element] of [
+  ["a square video", createVideo({ width: 1000, height: 1000 })],
+  ["a video without metadata", createVideo({ width: 0, height: 0 })],
+  ["no video", createVideo({ localName: "div", matches: () => false })],
 ]) {
   test(`does not lock for ${name}`, (t) => {
-    const { calls, change, console } = setup(t, { initial: ON });
+    const { calls, change } = setup(t, { initial: ON });
     change(element);
     assert.deepEqual(calls, []);
-    assert.ok(console.has(`"reason":"${reason}"`));
   });
 }
 
 test("does not lock when the screen size is invalid", (t) => {
-  const { calls, change, screen, console } = setup(t, { initial: ON });
+  const { calls, change, screen } = setup(t, { initial: ON });
   screen.width = 0;
   change(createVideo());
   assert.deepEqual(calls, []);
-  assert.ok(console.has("invalid dimensions"));
 });
 
 // ENTER while the first read is pending.
@@ -105,23 +103,21 @@ test("only the latest enter is controlled after the first read", (t) => {
 });
 
 test("re-entering with the same element during the first read is controlled once", (t) => {
-  const { calls, change, controller, console } = setup(t);
+  const { calls, change, controller } = setup(t);
   const video = createVideo();
   change(video);
   change(null);
   change(video);
   controller.initialize(ON);
   assert.deepEqual(calls, ["lock landscape"]);
-  assert.ok(console.has('lock requested {"session":2'));
 });
 
 test("a waiting enter is stale if fullscreen has already moved on", (t) => {
-  const { calls, change, controller, document, console } = setup(t);
+  const { calls, change, controller, document } = setup(t);
   change(createVideo());
   document.fullscreenElement = null; // the event has not been delivered yet
   controller.initialize(ON);
   assert.deepEqual(calls, []);
-  assert.ok(console.has("enter discarded"));
 });
 
 test("an exited enter is not revived by a re-entry whose event is still to come", (t) => {
@@ -229,7 +225,7 @@ test("turning on again does not re-evaluate the session, but the next enter work
   assert.deepEqual(calls, ["lock landscape", "unlock"]);
   change(null);
   change(portraitVideo());
-  assert.deepEqual(calls, ["lock landscape", "unlock", "unlock", "lock portrait"]);
+  assert.deepEqual(calls, ["lock landscape", "unlock", "lock portrait"], "nothing is left to release on exit");
 });
 
 test("turning off outside fullscreen does not touch the orientation", (t) => {
@@ -262,8 +258,7 @@ for (const [name, release] of [
     pending.reject(new DOMException("cancelled", "AbortError"));
     await flush();
     assert.deepEqual(context.calls, ["lock landscape", "unlock"]);
-    assert.ok(context.console.has("lock cancelled"));
-    assert.deepEqual(context.console.warnings(), []);
+    assert.deepEqual(context.console.entries, []);
   });
 }
 
@@ -273,7 +268,7 @@ for (const [name, settle] of [
 ]) {
   test(`a late ${name} does not affect the next session with the same element`, async (t) => {
     const requests = [];
-    const { calls, change, console } = setup(t, {
+    const { calls, change } = setup(t, {
       initial: ON,
       lock: () => requests[requests.push(createDeferred()) - 1].promise,
     });
@@ -284,10 +279,8 @@ for (const [name, settle] of [
     settle(requests[0]);
     await flush();
     assert.deepEqual(calls, ["lock landscape", "unlock", "lock landscape"]);
-    assert.ok(console.has('{"session":1,"stale":true'));
     requests[1].resolve();
     await flush();
-    assert.ok(console.has('lock resolved {"session":2,"stale":false}'));
     change(null);
     assert.equal(calls.at(-1), "unlock");
     assert.equal(calls.length, 4);
@@ -308,25 +301,23 @@ test("a replacing session releases the old lock only if it has no target itself"
 // API failures: one attempt, a diagnostic, and no exception.
 
 test("a rejected lock is reported once and not retried", async (t) => {
-  const error = new DOMException("denied for https://www.youtube.com/watch?v=private", "SecurityError");
+  const error = new DOMException("denied for https://example.test/private", "SecurityError");
   const { calls, change, console } = setup(t, { initial: ON, lock: () => Promise.reject(error) });
   change(createVideo());
   await flush();
   assert.deepEqual(calls, ["lock landscape"]);
-  assert.equal(console.warnings().length, 1);
-  assert.ok(console.has('"name":"SecurityError","message":"denied for [url]"'));
-  assert.ok(!console.has("private"));
+  assert.deepEqual(console.entries, ['warn [FVAO] lock rejected {"session":1,"cause":"SecurityError"}']);
 });
 
-test("a throwing lock and unlock are reported", (t) => {
+test("a throwing unlock is reported", (t) => {
   const fail = () => {
     throw new TypeError("unsupported");
   };
-  const { calls, change, console } = setup(t, { initial: ON, lock: fail, unlock: fail });
+  const { calls, change, console } = setup(t, { initial: ON, unlock: fail });
   change(createVideo());
   change(null);
   assert.deepEqual(calls, ["lock landscape", "unlock"]);
-  assert.ok(console.has("lock threw") && console.has("unlock failed"));
+  assert.deepEqual(console.entries, ['warn [FVAO] unlock failed {"cause":"TypeError"}']);
 });
 
 for (const [name, orientation] of [["an empty", {}], ["no", undefined]]) {
@@ -335,9 +326,17 @@ for (const [name, orientation] of [["an empty", {}], ["no", undefined]]) {
     screen.orientation = orientation;
     change(createVideo());
     change(null);
-    assert.ok(console.has("lock unavailable") && console.has("unlock unavailable"));
+    assert.deepEqual(console.entries, ['warn [FVAO] lock unavailable {"session":1}']);
   });
 }
+
+test("a missing unlock is reported when there is a lock to release", (t) => {
+  const { screen, change, console } = setup(t, { initial: ON });
+  change(createVideo());
+  screen.orientation = undefined;
+  change(null);
+  assert.deepEqual(console.entries, ["warn [FVAO] unlock unavailable"]);
+});
 
 test("an error while reading the page is reported and does not escape", (t) => {
   const { calls, change, console } = setup(t, { initial: ON });
@@ -377,17 +376,6 @@ test("nothing is measured while off or while the setting is being read", (t) => 
   assert.deepEqual([waiting.measurements, ignored.measurements], [0, 0]);
 });
 
-test("the log shows the rectangle that the selection used", (t) => {
-  const { change, console } = setup(t, { initial: ON });
-  const video = createVideo();
-  let left = 0;
-  video.getBoundingClientRect = () => ({ left: left++, top: 0, right: 400, bottom: 800, width: 400, height: 800 });
-  change(createContainer([video]));
-  const entry = console.entries.find((text) => text.includes("video selected"));
-  assert.ok(entry.includes('"visibleArea":320000,'));
-  assert.ok(entry.includes('"rect":{"left":0,"top":0,"width":400,"height":800}'), entry);
-});
-
 for (const [name, create] of [
   ["a fullscreen video", createMeasuredVideo],
   ["a video in a container", (options) => createContainer([createMeasuredVideo(options)])],
@@ -397,11 +385,12 @@ for (const [name, create] of [
     const { calls, change, console } = setup(t, { initial: ON });
     change(create({ failAt: [1] }));
     assert.deepEqual(calls, []);
-    assert.equal(console.warnings().length, 1);
-    assert.ok(console.has('evaluation failed {"session":1,"stage":"measurement","name":"Error","message":"cannot measure [url]"}'));
+    assert.deepEqual(console.entries, [
+      'warn [FVAO] evaluation failed {"session":1,"stage":"measurement","cause":"Error"}',
+    ]);
     change(null);
     change(create());
-    assert.deepEqual(calls, ["unlock", "lock landscape"]);
+    assert.deepEqual(calls, ["lock landscape"]);
   });
 }
 
@@ -418,7 +407,7 @@ test("a failed measurement still releases the lock of the session it replaces", 
   assert.deepEqual(calls, ["lock landscape", "unlock"]);
   change(null);
   change(createVideo());
-  assert.deepEqual(calls, ["lock landscape", "unlock", "unlock", "lock landscape"]);
+  assert.deepEqual(calls, ["lock landscape", "unlock", "lock landscape"]);
 });
 
 test("a failed measurement after the first read does not escape either", (t) => {
@@ -463,19 +452,9 @@ for (const name of ["width", "height"]) {
     assert.ok(console.has('evaluation failed {"session":1,"stage":"decision"'));
     change(null);
     change(createVideo());
-    assert.deepEqual(calls, ["unlock", "lock landscape"]);
+    assert.deepEqual(calls, ["lock landscape"]);
   });
 }
-
-test("the log shows the screen size that the decision used", (t) => {
-  const { calls, change, screen, console } = setup(t, { initial: ON });
-  // Any later read would describe a square screen, for which there is no target.
-  countReads(screen, "width", (count) => (count === 1 ? 412 : 924));
-  countReads(screen, "height", () => 924);
-  change(createVideo());
-  assert.deepEqual(calls, ["lock landscape"]);
-  assert.ok(console.has('"screenWidth":412,"screenHeight":924,"shortSide":412,"longSide":924,'));
-});
 
 test("a failure after measuring names its stage", (t) => {
   const { calls, change, screen, console } = setup(t, { initial: ON });
@@ -485,18 +464,48 @@ test("a failure after measuring names its stage", (t) => {
   assert.ok(console.has('"stage":"decision"'));
 });
 
-test("diagnostics cover the decision without page content", (t) => {
-  const { change, console } = setup(t, { initial: ON });
-  change(createVideo({ currentSrc: "blob:secret", src: "secret", title: "secret", id: "secret" }));
-  for (const text of [
-    'fullscreen enter {"session":1,"element":"video"',
-    'videos found {"session":1,"count":1}',
-    '"videoWidth":1920,"videoHeight":1080,"rect":{"left":0,"top":0,"width":400,"height":800}',
-    '"screenWidth":1080,"screenHeight":2400,"shortSide":1080,"longSide":2400,"portraitArea":',
-    '"landscapeToPortraitRatio":',
-    'lock requested {"session":1,"target":"landscape"}',
-  ]) {
-    assert.ok(console.has(text), text);
+test("a normal session writes nothing to the console", async (t) => {
+  const { change, console, controller } = setup(t);
+  change(createVideo());
+  controller.initialize(ON);
+  await flush();
+  change(null);
+  for (const element of [createContainer([createVideo()]), createContainer([]), createVideo({ width: 9, height: 9 })]) {
+    change(element);
+    await flush();
   }
-  assert.ok(!console.has("secret"));
+  controller.handleEnabledChange(TURNED_OFF);
+  controller.handleEnabledChange(TURNED_ON);
+  assert.deepEqual(console.entries, []);
 });
+
+for (const [name, error, cause] of [
+  ["a known error", new DOMException("secret https://example.test/secret", "NotSupportedError"), "NotSupportedError"],
+  ["an error with a foreign name", Object.assign(new Error("secret"), { name: "secret" }), "other"],
+  ["a text", "secret", "other"],
+  ["nothing", undefined, "other"],
+]) {
+  test(`failures are classified without their text: ${name}`, async (t) => {
+    const throwIt = () => {
+      throw error;
+    };
+    const secret = { currentSrc: "blob:secret", src: "secret", title: "secret", id: "secret", localName: "secret" };
+    const page = setup(t, { initial: ON, lock: () => Promise.reject(error) });
+    const { change, console } = page;
+    change(createVideo(secret));
+    await flush();
+    change(createVideo({ ...secret, matches: throwIt }));
+    page.screen.orientation.lock = throwIt;
+    change(createVideo(secret));
+    page.screen.orientation.lock = () => Promise.resolve();
+    page.screen.orientation.unlock = throwIt;
+    change(createVideo(secret));
+    change(null);
+    assert.deepEqual(console.entries, [
+      `warn [FVAO] lock rejected {"session":1,"cause":"${cause}"}`,
+      `warn [FVAO] evaluation failed {"session":2,"stage":"measurement","cause":"${cause}"}`,
+      `warn [FVAO] lock threw {"session":3,"cause":"${cause}"}`,
+      `warn [FVAO] unlock failed {"cause":"${cause}"}`,
+    ]);
+  });
+}

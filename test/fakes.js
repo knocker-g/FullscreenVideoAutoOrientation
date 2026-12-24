@@ -91,7 +91,6 @@ export function createChrome({ stored = {}, get, set, fail = new Set(), textColo
     toolbar,
     actionCalls,
     runtime: {
-      getManifest: () => ({ version: "0.1.0" }),
       onInstalled: createEvent(),
       onStartup: createEvent(),
     },
@@ -125,8 +124,9 @@ export function createChrome({ stored = {}, get, set, fail = new Set(), textColo
 /** Captures console output for one test. */
 export function captureConsole(t) {
   const entries = [];
-  t.mock.method(console, "info", (message) => entries.push(`info ${message}`));
-  t.mock.method(console, "warn", (message) => entries.push(`warn ${message}`));
+  for (const level of ["debug", "log", "info", "warn", "error"]) {
+    t.mock.method(console, level, (...args) => entries.push(`${level} ${args.join(" ")}`));
+  }
   return {
     entries,
     has: (text) => entries.some((entry) => entry.includes(text)),

@@ -1,4 +1,4 @@
-import { describeError, logFailure, logInfo } from "./diagnostics.js";
+import { classifyError, logFailure } from "./diagnostics.js";
 import { readEnabled, writeEnabled } from "./enabled-setting.js";
 
 const SIZES = [16, 32, 48, 128];
@@ -17,7 +17,9 @@ export function createActionController() {
   let queue = Promise.resolve();
 
   function enqueue(name, task) {
-    queue = queue.then(task).catch((error) => logFailure(`${name} failed`, describeError(error)));
+    queue = queue
+      .then(task)
+      .catch((error) => logFailure(`${name} failed`, { cause: classifyError(error) }));
     return queue;
   }
 
@@ -44,13 +46,10 @@ export function createActionController() {
         await run();
       } catch (error) {
         isComplete = false;
-        logFailure("toolbar update failed", { step, enabled, ...describeError(error) });
+        logFailure("toolbar update failed", { step, enabled, cause: classifyError(error) });
       }
     }
-    if (isComplete) {
-      shown = enabled;
-      logInfo("toolbar updated", { enabled });
-    }
+    if (isComplete) shown = enabled;
   }
 
   async function sync() {
@@ -72,21 +71,17 @@ export function createActionController() {
     install: () =>
       enqueue("install", async () => {
         const { source } = await readEnabled();
-        if (source === "missing") {
-          await writeEnabled(true);
-          logInfo("default setting stored", { enabled: true });
-        }
+        if (source === "missing") await writeEnabled(true);
       }),
 
     toggle: () =>
       enqueue("toggle", async () => {
-        const { enabled, source } = await readEnabled();
+        const { enabled } = await readEnabled();
         const next = !enabled;
         try {
           await writeEnabled(next);
-          logInfo(next ? "enabled" : "disabled", { source: "toolbar", previous: source });
         } catch (error) {
-          logFailure("setting write failed", { requested: next, ...describeError(error) });
+          logFailure("setting write failed", { requested: next, cause: classifyError(error) });
           await show(enabled);
           return;
         }
