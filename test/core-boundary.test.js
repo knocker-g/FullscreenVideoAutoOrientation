@@ -21,6 +21,7 @@ test("src/core has no browser dependency", async (t) => {
     fileURLToPath(new URL("../src/core", import.meta.url)),
   );
   t.diagnostic(`src/core files scanned: ${files}`);
+  assert.ok(files > 0, "no src/core files were scanned");
   assert.deepEqual(violations, []);
 });
 

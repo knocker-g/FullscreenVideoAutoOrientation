@@ -7,14 +7,7 @@ const FORBIDDEN = ["chrome", "browser", "document", "window", "screen", "globalT
 const marker = (name) => `__FVAO_FORBIDDEN_${name}__`;
 
 async function listScripts(dir) {
-  let entries;
-  try {
-    entries = await readdir(dir, { recursive: true, withFileTypes: true });
-  } catch (error) {
-    // The core does not exist until its first real feature; callers see an empty file list.
-    if (error.code === "ENOENT") return [];
-    throw error;
-  }
+  const entries = await readdir(dir, { recursive: true, withFileTypes: true });
   return entries
     .filter((entry) => entry.isFile() && /\.[cm]?js$/.test(entry.name))
     .map((entry) => path.join(entry.parentPath, entry.name))
