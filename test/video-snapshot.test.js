@@ -61,6 +61,22 @@ test("orientation follows the selected video's own dimensions, not its displayed
   assert.equal(decide(fakePlayer(fakeVideo(wideBox, { videoWidth: 1080, videoHeight: 1920 }))), "portrait");
 });
 
+test("frames and shadow trees are left alone, and videos next to them are still found", () => {
+  const video = fakeVideo([0, 0, 500, 500]);
+  const opened = [];
+  const closedTo = (name, ...properties) =>
+    Object.defineProperties(
+      fakeElement(name, [0, 0, 1000, 1000]),
+      Object.fromEntries(properties.map((property) => [property, { get: () => opened.push(property) }])),
+    );
+  const frame = closedTo("iframe", "contentDocument", "contentWindow");
+  const host = closedTo("x-player", "shadowRoot");
+  assert.equal(selectElement(fakePlayer(frame, video, host)), video);
+  assert.equal(selectElement(fakePlayer(frame, host)), null);
+  assert.equal(selectElement(frame), null);
+  assert.deepEqual(opened, []);
+});
+
 // A fullscreen root without height: the viewport stands in for it, and only then.
 
 function snapshotRoot(videos, { change, ...options } = {}) {

@@ -7,6 +7,7 @@ import {
   createBrowser,
   createChrome,
   createDeferred,
+  createMeasuredVideo,
   createRoot,
   createVideo,
   createVideoAt,
@@ -209,6 +210,21 @@ for (const [name, { stored = { enabled: true }, rect = DEVICE.firstRect, video, 
     assert.ok(bounds.every((message) => message.includes(`"source":"${source}","measured":{"width":411.4,"height":0}`)));
   });
 }
+
+test("content bundle contains a failed measurement and works on the next enter", async () => {
+  const chrome = createChrome();
+  const { calls, change, document, screen } = createBrowser();
+  const messages = await start("content.js", { chrome, document, screen });
+  await flush();
+  change(createMeasuredVideo({ failAt: [1] })); // would throw here if it escaped the listener
+  change(null);
+  assert.deepEqual(calls, ["unlock"]);
+  assert.equal(messages.filter((message) => message.includes('"stage":"measurement"')).length, 1);
+  const video = createMeasuredVideo({ failAt: [3, 4, 5] });
+  change(video);
+  assert.deepEqual(calls, ["unlock", "lock landscape"]);
+  assert.equal(video.measurements, 2);
+});
 
 test("content bundle stays inactive when the stored setting is off", async () => {
   const chrome = createChrome({ stored: { enabled: false } });

@@ -32,6 +32,7 @@ const RULES = [
   ["dynamic or remote code", /\beval\b|\bFunction\s*\(|\bimport\s*\(|importScripts|innerHTML|createElement|executeScript|https?:/, "eval(x)"],
   ["telemetry or analytics", /telemetry|analytics|gtag|sentry/i, "gtag('event')"],
   ["extension messaging or MAIN world", /sendMessage|postMessage|onMessage|\.connect\b|["']MAIN["']/, "chrome.runtime.sendMessage(x)"],
+  ["access to frames or shadow trees", /contentDocument|contentWindow|\.frames\b|shadowRoot|composedPath/, "frame.contentDocument"],
   ["page URL or title", /currentSrc|\.src\b|\blocation\b|baseURI|document\.(title|URL)|textContent|innerText/, "video.currentSrc"],
 ];
 

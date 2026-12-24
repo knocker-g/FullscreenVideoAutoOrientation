@@ -3,9 +3,8 @@
 A Chromium Manifest V3 extension that aims to match the screen orientation to the
 video being watched in fullscreen on YouTube.
 
-**Status: proof of concept, not yet working on a device.** On Quetta for Android the first
-version did not select a video, because the fullscreen page reported no height. That case is
-now handled and passes the automated checks, but has not been confirmed on the device.
+**Status: proof of concept, working on one device.** It has been tried by hand on Quetta
+for Android with the desktop site; see [Verified and not verified](#verified-and-not-verified).
 
 Follows [ANDS](https://github.com/knocker-g/ai-native-development-standard) v0.1.0,
 profile M. This README also serves as the project charter while the project is this small.
@@ -27,6 +26,7 @@ profile M. This README also serves as the project charter while the project is t
 - **Toolbar icon:** a click turns the extension on or off for all tabs and is remembered.
   Off shows a pale icon with an `OFF` badge. Turning it off in fullscreen releases the
   orientation at once; turning it on again takes effect the next time fullscreen starts.
+  To return to the initial state, click until the badge is gone.
 
 ## Constraints
 
@@ -59,13 +59,16 @@ After reloading the extension, also reload open YouTube tabs; they keep the old 
 
 Both scripts log to the local console only, with an `[FVAO]` prefix. The page's console
 shows each fullscreen session: its number, the element and video sizes, whether the element
-or the viewport was used to measure visibility, the compared areas,
-the target or the reason for doing nothing, and the result of each lock and unlock. The
+or the viewport was used to measure visibility, the compared areas, the target or the
+reason for doing nothing, and the result of each lock and unlock. These are the values the
+decision used; nothing is measured only for the log. The
 worker's console, opened from `chrome://extensions`, shows setting and toolbar changes.
 Video URLs, titles and other page content are not logged.
 
 `lock cancelled` is normal when fullscreen ends early. `lock rejected`, `lock threw` and
-`unavailable` mean that the browser refused or lacks the API.
+`unavailable` mean that the browser refused or lacks the API. `evaluation failed` means that
+the page could not be read; its `stage` tells where. No lock is requested for that session,
+and the next time fullscreen starts is handled normally.
 
 ## Layout
 
@@ -77,9 +80,19 @@ Video URLs, titles and other page content are not logged.
 - `scripts/`: build and core boundary check
 - `test/`: `node:test` checks, including a scan of the source and output for forbidden APIs
 
-## Not verified
+## Verified and not verified
 
-The tests inspect files and run the code against stubs, including fake DOM elements. On one
-device, loading, the setting and the fullscreen events have been seen to work. Choosing the
-video there with this version, the result of the lock and the physical rotation have not
-been verified.
+The automated checks inspect files and run the code against stubs, including fake DOM
+elements. They do not show how a browser orders its events or lays out a page.
+
+Tried by hand on one device with Quetta for Android and `www.youtube.com`:
+
+- Landscape videos turned the screen, with and without chat, and so did a live stream.
+- A portrait video was shown upright, and leaving fullscreen returned to portrait.
+- Nothing was controlled while off, and turning off in fullscreen released the orientation.
+
+Not verified: other devices, browsers and Android versions, combinations not listed above,
+and the build made after these trials, which changed how the page is measured for the log.
+
+Known limit: chat can cover part of the video in fullscreen. This also happens with the
+extension off, and the extension does not change the page layout.

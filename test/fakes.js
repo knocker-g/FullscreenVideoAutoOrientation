@@ -29,6 +29,19 @@ export function createVideo({ width = 1920, height = 1080, ...properties } = {})
   };
 }
 
+/** A video that counts how often it is measured and can fail at the measurements in `failAt`. */
+export function createMeasuredVideo({ failAt = [], ...properties } = {}) {
+  const video = createVideo(properties);
+  const { getBoundingClientRect } = video;
+  return Object.assign(video, {
+    measurements: 0,
+    getBoundingClientRect() {
+      if (failAt.includes(++video.measurements)) throw new Error("cannot measure https://example.test/private");
+      return getBoundingClientRect();
+    },
+  });
+}
+
 /** A document and screen. `calls` records lock/unlock; `lock` decides each request's result. */
 export function createBrowser({ lock = () => Promise.resolve(), unlock = () => {}, orientation } = {}) {
   const calls = [];

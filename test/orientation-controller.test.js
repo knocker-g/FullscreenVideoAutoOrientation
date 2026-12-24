@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createOrientationController } from "../src/chromium/orientation-controller.js";
-import { captureConsole, createBrowser, createDeferred, createVideo, flush } from "./fakes.js";
+import {
+  captureConsole,
+  createBrowser,
+  createDeferred,
+  createMeasuredVideo,
+  createVideo,
+  flush,
+} from "./fakes.js";
 import { FIRST_READ_SCENARIOS } from "./first-read-scenarios.js";
 
 const ON = { enabled: true, source: "stored" };
@@ -340,6 +347,94 @@ test("an error while reading the page is reported and does not escape", (t) => {
   change(createVideo({ matches }));
   assert.deepEqual(calls, []);
   assert.ok(console.has("evaluation failed"));
+});
+
+// Measuring: only what the decision needs, and a failure stays inside its own session.
+
+const createContainer = (videos, options) =>
+  createMeasuredVideo({ ...options, localName: "div", matches: () => false, querySelectorAll: () => videos });
+
+test("each element is measured only for the decision, not again for the log", (t) => {
+  const { calls, change } = setup(t, { initial: ON });
+  const video = createMeasuredVideo();
+  const element = createContainer([video]);
+  change(element);
+  assert.deepEqual([element.measurements, video.measurements], [1, 1]);
+  const fullscreenVideo = createMeasuredVideo();
+  change(fullscreenVideo);
+  assert.equal(fullscreenVideo.measurements, 2, "once as the bounds and once as the video");
+  assert.deepEqual(calls, ["lock landscape", "lock landscape"]);
+});
+
+test("nothing is measured while off or while the setting is being read", (t) => {
+  const { change, controller } = setup(t);
+  const waiting = createMeasuredVideo();
+  change(waiting);
+  assert.equal(waiting.measurements, 0);
+  controller.initialize(OFF);
+  const ignored = createMeasuredVideo();
+  change(ignored);
+  assert.deepEqual([waiting.measurements, ignored.measurements], [0, 0]);
+});
+
+test("the log shows the rectangle that the selection used", (t) => {
+  const { change, console } = setup(t, { initial: ON });
+  const video = createVideo();
+  let left = 0;
+  video.getBoundingClientRect = () => ({ left: left++, top: 0, right: 400, bottom: 800, width: 400, height: 800 });
+  change(createContainer([video]));
+  const entry = console.entries.find((text) => text.includes("video selected"));
+  assert.ok(entry.includes('"visibleArea":320000,'));
+  assert.ok(entry.includes('"rect":{"left":0,"top":0,"width":400,"height":800}'), entry);
+});
+
+for (const [name, create] of [
+  ["a fullscreen video", createMeasuredVideo],
+  ["a video in a container", (options) => createContainer([createMeasuredVideo(options)])],
+  ["a container", (options) => createContainer([createVideo()], options)],
+]) {
+  test(`a failed measurement of ${name} means no lock, and the next enter works`, (t) => {
+    const { calls, change, console } = setup(t, { initial: ON });
+    change(create({ failAt: [1] }));
+    assert.deepEqual(calls, []);
+    assert.equal(console.warnings().length, 1);
+    assert.ok(console.has('evaluation failed {"session":1,"stage":"measurement","name":"Error","message":"cannot measure [url]"}'));
+    change(null);
+    change(create());
+    assert.deepEqual(calls, ["unlock", "lock landscape"]);
+  });
+}
+
+test("a measurement that only a log would need cannot prevent the lock", (t) => {
+  const { calls, change } = setup(t, { initial: ON });
+  change(createMeasuredVideo({ failAt: [3, 4, 5, 6] }));
+  assert.deepEqual(calls, ["lock landscape"]);
+});
+
+test("a failed measurement still releases the lock of the session it replaces", (t) => {
+  const { calls, change } = setup(t, { initial: ON });
+  change(createVideo());
+  change(createMeasuredVideo({ failAt: [1] }));
+  assert.deepEqual(calls, ["lock landscape", "unlock"]);
+  change(null);
+  change(createVideo());
+  assert.deepEqual(calls, ["lock landscape", "unlock", "unlock", "lock landscape"]);
+});
+
+test("a failed measurement after the first read does not escape either", (t) => {
+  const { calls, change, controller, console } = setup(t);
+  change(createMeasuredVideo({ failAt: [1] }));
+  controller.initialize(ON);
+  assert.deepEqual(calls, []);
+  assert.ok(console.has("evaluation failed"));
+});
+
+test("a failure after measuring names its stage", (t) => {
+  const { calls, change, screen, console } = setup(t, { initial: ON });
+  Object.defineProperty(screen, "width", { get() { throw new Error("broken"); } });
+  change(createVideo());
+  assert.deepEqual(calls, []);
+  assert.ok(console.has('"stage":"decision"'));
 });
 
 test("diagnostics cover the decision without page content", (t) => {

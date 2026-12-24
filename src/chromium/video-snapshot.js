@@ -29,8 +29,9 @@ function measureBounds(element) {
 
 /**
  * Reads the videos of a fullscreen element into plain candidates for the core.
- * `videos` maps each candidate id back to its element, and `bounds` tells which rectangle
- * was used. Descendants inside iframes and shadow trees are not searched.
+ * `videos` and `rects` map each candidate id to its element and measured rectangle, and
+ * `bounds` tells which rectangle they were compared with. Everything is measured once, here.
+ * Descendants inside iframes and shadow trees are not searched.
  */
 export function snapshotVideos(fullscreenElement) {
   const elements = fullscreenElement.matches("video")
@@ -38,13 +39,18 @@ export function snapshotVideos(fullscreenElement) {
     : [...fullscreenElement.querySelectorAll("video")];
   const bounds = measureBounds(fullscreenElement);
   const videos = new Map(elements.entries());
-  const candidates = elements.map((video, id) => ({
-    id,
-    paused: video.paused,
-    ended: video.ended,
-    visibleArea: computeIntersectionArea(video.getBoundingClientRect(), bounds.rect),
-    videoWidth: video.videoWidth,
-    videoHeight: video.videoHeight,
-  }));
-  return { candidates, videos, bounds };
+  const rects = new Map();
+  const candidates = elements.map((video, id) => {
+    const rect = video.getBoundingClientRect();
+    rects.set(id, rect);
+    return {
+      id,
+      paused: video.paused,
+      ended: video.ended,
+      visibleArea: computeIntersectionArea(rect, bounds.rect),
+      videoWidth: video.videoWidth,
+      videoHeight: video.videoHeight,
+    };
+  });
+  return { candidates, videos, rects, bounds };
 }

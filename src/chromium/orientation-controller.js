@@ -3,11 +3,6 @@ import { selectPrimaryVideo } from "../core/video-selection.js";
 import { describeError, logFailure, logInfo } from "./diagnostics.js";
 import { snapshotVideos } from "./video-snapshot.js";
 
-function describeRect(element) {
-  const { left, top, width, height } = element.getBoundingClientRect();
-  return { left, top, width, height };
-}
-
 /**
  * Locks the orientation once per fullscreen session and releases it on exit or when
  * the extension is turned off. A session is one ENTER, so leaving and re-entering
@@ -61,8 +56,12 @@ export function createOrientationController({ document, screen }) {
     );
   }
 
-  function chooseTarget({ id, element }) {
-    const { candidates, videos, bounds } = snapshotVideos(element);
+  /** Throws if the page cannot be read; `entered.stage` then tells how far it got. */
+  function chooseTarget(entered) {
+    const { id } = entered;
+    entered.stage = "measurement";
+    const { candidates, rects, bounds } = snapshotVideos(entered.element);
+    entered.stage = "selection";
     logInfo("bounds measured", {
       session: id,
       source: bounds.source,
@@ -76,13 +75,15 @@ export function createOrientationController({ document, screen }) {
       return null;
     }
     const { id: video, ...properties } = selected;
+    const { left, top, width, height } = rects.get(video);
     logInfo("video selected", {
       session: id,
       video,
       ...properties,
-      rect: describeRect(videos.get(video)),
+      rect: { left, top, width, height },
     });
 
+    entered.stage = "decision";
     const dimensions = [selected.videoWidth, selected.videoHeight, screen.width, screen.height];
     const areas = computeOrientationAreas(...dimensions);
     logInfo("areas compared", {
@@ -108,7 +109,8 @@ export function createOrientationController({ document, screen }) {
     try {
       target = chooseTarget(entered);
     } catch (error) {
-      logFailure("evaluation failed", { session: entered.id, ...describeError(error) });
+      const { id, stage } = entered;
+      logFailure("evaluation failed", { session: id, stage, ...describeError(error) });
     }
     if (target !== null) lock(target, entered.id);
     // Fullscreen can move to another element without an exit in between.
@@ -117,11 +119,7 @@ export function createOrientationController({ document, screen }) {
 
   function handleEnter(element) {
     session = { id: ++lastSessionId, element };
-    logInfo("fullscreen enter", {
-      session: session.id,
-      element: element.localName,
-      rect: describeRect(element),
-    });
+    logInfo("fullscreen enter", { session: session.id, element: element.localName });
     if (!isReady) {
       logInfo("enter waiting", { session: session.id, reason: "setting not read yet" });
     } else if (enabled) {
