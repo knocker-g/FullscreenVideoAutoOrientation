@@ -46,6 +46,7 @@ test("manifest declares only the approved keys", async () => {
     "action",
     "background",
     "content_scripts",
+    "default_locale",
     "description",
     "icons",
     "manifest_version",
@@ -78,7 +79,7 @@ test("action has no popup and the worker is a classic script", () => {
 });
 
 test("output holds exactly the manifest and the scripts it references", async () => {
-  assert.deepEqual((await readdir(dist)).sort(), ["icons", "manifest.json", ...scripts].sort());
+  assert.deepEqual((await readdir(dist)).sort(), ["_locales", "icons", "manifest.json", ...scripts].sort());
 });
 
 test("icons for both states exist, and the manifest uses the ON set", async () => {

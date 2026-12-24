@@ -1,0 +1,8 @@
+{
+  "description": {
+    "message": "全画面動画が大きく映る向きに画面を固定し、終了時に解除します。画面の向きの固定に対応した端末とブラウザが必要です。"
+  },
+  "actionTitle": {
+    "message": "Fullscreen Video Auto Orientation — 自動回転のON/OFFを切り替え"
+  }
+}

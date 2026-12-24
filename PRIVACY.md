@@ -2,7 +2,7 @@
 
 # FVAO privacy policy
 
-Fullscreen Video Auto Orientation (FVAO) for Chromium 0.2.0 · Effective December 25, 2026
+Fullscreen Video Auto Orientation (FVAO) for Chromium 0.2.0 and 0.2.1 · Effective December 25, 2026
 
 FVAO controls screen orientation for fullscreen video. **It processes information on your device and sends no data off the device.**
 

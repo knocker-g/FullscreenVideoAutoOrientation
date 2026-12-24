@@ -1,0 +1,8 @@
+{
+  "description": {
+    "message": "Choose the better screen orientation for fullscreen video on devices and browsers that support orientation lock."
+  },
+  "actionTitle": {
+    "message": "Fullscreen Video Auto Orientation — Toggle automatic rotation"
+  }
+}

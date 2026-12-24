@@ -34,6 +34,8 @@ Building, checking and distributing are described in [docs/maintenance.md](docs/
   Off shows a pale icon with an `OFF` badge. Turning it off in fullscreen releases the
   orientation at once; turning it on again takes effect the next time fullscreen starts.
   To return to the initial state, click until the badge is gone.
+- **Language (from 0.2.1, not released yet):** the extension's description and the button's
+  tooltip are in Japanese or English, following the browser. Other languages get English.
 
 ## Site access and privacy
 
@@ -114,6 +116,10 @@ console, opened from `chrome://extensions`.
   page. Real fullscreen changes with a video, a container, several videos, no video, a square
   video, iframes and a shadow tree led to the expected requests. The orientation API was
   replaced to record them, because desktop Chrome refuses the lock.
+- **Desktop Chrome 159, version 0.2.1 (not released yet):** the description and tooltip were
+  right in Japanese, in English, and in English when set to French. The headless checks above
+  gave the same results. Rotation on a device has not been tried with this version; its
+  scripts and icons are identical to those of 0.2.0.
 - **Quetta for Android on one device, earlier 0.1.0 builds, `www.youtube.com` only:**
   landscape videos and a live stream turned the screen, a portrait video stayed upright,
   leaving fullscreen returned to portrait, and off worked, also during fullscreen.
