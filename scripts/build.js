@@ -41,4 +41,8 @@ await stage("copy icons", () =>
   cp(`${root}assets/icons`, `${outdir}/icons`, { recursive: true }),
 );
 
+await stage("copy translations", () =>
+  cp(`${root}assets/_locales`, `${outdir}/_locales`, { recursive: true }),
+);
+
 console.log("Built dist/chromium");

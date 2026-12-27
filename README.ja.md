@@ -4,13 +4,22 @@
 
 **スマホを縦に持ったまま、横長の動画を全画面で大きく。** FVAOは全画面に入るときに動画の縦横比と画面の大きさを比べ、映像がより大きく映る向きに画面を固定します。全画面を閉じると固定を解除します。
 
-[**Chromium版 0.2.0 をダウンロード（ZIP）**](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases/download/v0.2.0/fvao-chromium-0.2.0.zip)　·　[リリースノート](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases/tag/v0.2.0)　·　[不具合を報告](https://github.com/knocker-g/FullscreenVideoAutoOrientation/issues)
+[**Chrome ウェブストアからインストール**](https://chromewebstore.google.com/detail/fullscreen-video-auto-ori/icoagilbjajgmcgbpdccgbbkjgbnhiic)　·　[手動導入用 0.2.1（ZIP）](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases/download/v0.2.1/fvao-chromium-0.2.1.zip)　·　[リリースノート](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases/tag/v0.2.1)　·　[不具合を報告](https://github.com/knocker-g/FullscreenVideoAutoOrientation/issues)
 
-> **動作確認環境**　Android版Quettaの実機1台で確認しました。拡張機能の導入と画面の向きの固定に対応するブラウザが必要です。一般的なPC版Chromeでは画面の固定を拒否されることがあります。Android版Chrome向けのインストール手順ではありません。
+> **動作確認環境**　0.2.0をAndroid版Quettaの実機1台で確認しました。0.2.1のスクリプトは0.2.0と同一ですが、実機では未確認です。拡張機能の導入と画面の向きの固定に対応するブラウザが必要です。一般的なPC版Chromeでは画面の固定を拒否されることがあります。Android版Google Chromeには拡張機能を導入できません。
 
 ## インストール
 
-1. 上のリンクから `fvao-chromium-0.2.0.zip` を端末に保存します。GitHubが自動生成する「Source code」は開発用です。
+### Chrome ウェブストアから（推奨）
+
+1. ストアからの導入に対応したブラウザで[Chrome ウェブストア](https://chromewebstore.google.com/detail/fullscreen-video-auto-ori/icoagilbjajgmcgbpdccgbbkjgbnhiic)を開き、拡張機能を追加します。
+2. 開いていた動画のページを再読み込みします。
+
+更新は通常、ブラウザが自動で行います。Quettaでのストアからの導入は未確認です。実機で確認したのは次のZIPによる方法です。
+
+### ZIPで手動導入
+
+1. [`fvao-chromium-0.2.1.zip`](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases/download/v0.2.1/fvao-chromium-0.2.1.zip) を端末に保存します。GitHubが自動生成する「Source code」は開発用です。
 2. Quettaの拡張機能管理画面で、ローカルの拡張機能としてZIPを読み込みます。
 3. 拡張機能が有効になっていることを確認し、開いていた動画のページを再読み込みします。
 
@@ -26,6 +35,8 @@
 | <img src="assets/icons/icon32_off.png" width="26" alt=""> **OFF** | FVAOによる固定を解除し、以降の回転制御を止めます。ブラウザやサイト自身が回転させる場合があります。 |
 
 拡張機能のアイコンを押すと、すべてのタブで設定が切り替わり、再起動後も維持されます。全画面中にアイコンが使えない場合は、いったん全画面を閉じて操作します。ONに戻すと、次に全画面に入ったときから有効です。
+
+0.2.1からは、拡張機能とボタンの説明がブラウザの言語に合わせて日本語または英語で表示されます。その他の言語では英語です。
 
 ### どちらに回転する？
 
@@ -45,12 +56,16 @@
 | 全画面を閉じても縦に戻らない | FVAOは固定を解除します。その後の向きは端末やサイトの設定に従います。サイトが同時に固定した場合はその固定も解除されることがあります。 |
 | チャットが映像に重なる | FVAOはページのレイアウトを変更しません。プレーヤー側でチャットを閉じてください。 |
 
-**更新・削除**　新しいZIPに入れ替えたら、開いているページを再読み込みします。不具合があれば[以前のリリース](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases)から元の版に戻せます。拡張機能を削除すると設定も消え、再インストール時はONになります。
+**ZIPからストア版への切り替え**　先に手動で入れたFVAOを削除してください。ブラウザは別の拡張機能として扱うため、残すと両方が動作します。設定はONに戻ります。
+
+**更新・削除**　手動導入の場合、新しいZIPに入れ替えたら、開いているページを再読み込みします。不具合があれば[以前のリリース](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases)から元の版に戻せます。拡張機能を削除すると設定も消え、再インストール時はONになります。
 
 **サポート**　[GitHub Issues](https://github.com/knocker-g/FullscreenVideoAutoOrientation/issues)で日本語で報告できます。拡張機能・ブラウザ・OSの版、動画の向き、再現手順、期待した動作と実際の動作を添えてください。投稿は公開されます。アカウント名、非公開URL、Cookieなどは含めないでください。対応はベストエフォートです。
 
 ## 検証と開発
 
 0.2.0ではQuettaでYouTubeの横動画・縦動画、他のHTTPSサイトの動画、動画のない全画面を確認しました。全画面中の切り替えはツールバーが開けず、模擬試験のみです。PC版Chromeの試験では回転要求を記録する代替APIを使っています。
+
+0.2.1では、PC版Chromeで日本語・英語の表示を確認しました。スクリプトとアイコンは0.2.0と同一です。この版での実機の回転は未確認です。
 
 [開発・保守手順（英語）](docs/maintenance.md) · [検証範囲と診断ログ（英語）](README.md#troubleshooting) · [MITライセンス](LICENSE)
