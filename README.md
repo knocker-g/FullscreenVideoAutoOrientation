@@ -5,9 +5,9 @@
 A Chromium Manifest V3 extension that matches the screen orientation to the video being
 watched in fullscreen, on supported HTTPS pages.
 
-[**Download Chromium 0.2.0 (ZIP)**](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases/download/v0.2.0/fvao-chromium-0.2.0.zip) · [Releases](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases) · [Report a problem](https://github.com/knocker-g/FullscreenVideoAutoOrientation/issues) · [MIT licence](LICENSE)
+[**Install from the Chrome Web Store**](https://chromewebstore.google.com/detail/fullscreen-video-auto-ori/icoagilbjajgmcgbpdccgbbkjgbnhiic) · [Download 0.2.1 for manual install (ZIP)](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases/download/v0.2.1/fvao-chromium-0.2.1.zip) · [Releases](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases) · [Report a problem](https://github.com/knocker-g/FullscreenVideoAutoOrientation/issues) · [MIT licence](LICENSE)
 
-Tested on one Android device with Quetta. Start a video, then use the site’s fullscreen button. The extension does not need a separate start button.
+Version 0.2.0 was tested on one Android device with Quetta; 0.2.1 contains the same scripts. Google Chrome for Android cannot install extensions, and desktop Chrome usually refuses to turn the screen. Start a video, then use the site’s fullscreen button. The extension does not need a separate start button.
 
 Follows [ANDS](https://github.com/knocker-g/ai-native-development-standard) v0.1.0,
 profile M. This README also serves as the project charter while the project is this small.
@@ -34,7 +34,7 @@ Building, checking and distributing are described in [docs/maintenance.md](docs/
   Off shows a pale icon with an `OFF` badge. Turning it off in fullscreen releases the
   orientation at once; turning it on again takes effect the next time fullscreen starts.
   To return to the initial state, click until the badge is gone.
-- **Language (from 0.2.1, not released yet):** the extension's description and the button's
+- **Language (from 0.2.1):** the extension's description and the button's
   tooltip are in Japanese or English, following the browser. Other languages get English.
 
 ## Site access and privacy
@@ -74,12 +74,18 @@ Read the full privacy policy in [English](PRIVACY.md) or [日本語](PRIVACY.ja.
 
 ## Install, update and go back
 
-Use the extension ZIP attached to the [release](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases), not the automatically generated source archive. In Quetta, import the ZIP as a local extension and reload open pages. For a browser that requires an unpacked extension, extract it into an empty folder, open `chrome://extensions`, turn on
+**From the store (recommended):** open the [Chrome Web Store page](https://chromewebstore.google.com/detail/fullscreen-video-auto-ori/icoagilbjajgmcgbpdccgbbkjgbnhiic) in a browser that can install
+extensions from it, add the extension and reload open pages. The browser normally keeps it up to date.
+Installing from the store in Quetta has not been checked; the ZIP is the way that was tested there.
+
+**By hand:** use the [0.2.1 ZIP](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases/download/v0.2.1/fvao-chromium-0.2.1.zip) attached to the [release](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases/tag/v0.2.1), not the automatically generated source archive. In Quetta, import the ZIP as a local extension and reload open pages. For a browser that requires an unpacked extension, extract it into an empty folder, open `chrome://extensions`, turn on
 Developer mode, choose **Load unpacked** and select the folder that contains
 `manifest.json`. Some mobile browsers accept the ZIP itself. From source, run
 `npm ci && npm run build` and select `dist/chromium`.
 
-- **Update:** replace the contents of the folder and press reload on the extension's card,
+- **Moving from the ZIP to the store:** remove the copy installed by hand first. The browser
+  treats the two as separate extensions, and both would run. The setting starts as on again.
+- **Update by hand:** replace the contents of the folder and press reload on the extension's card,
   or remove the extension and install the new ZIP. Then reload open pages; until then they
   keep the old script.
 - **From the 0.1.0 test builds:** that version ran on `www.youtube.com` only. This one runs on all HTTPS
@@ -116,7 +122,7 @@ console, opened from `chrome://extensions`.
   page. Real fullscreen changes with a video, a container, several videos, no video, a square
   video, iframes and a shadow tree led to the expected requests. The orientation API was
   replaced to record them, because desktop Chrome refuses the lock.
-- **Desktop Chrome 159, version 0.2.1 (not released yet):** the description and tooltip were
+- **Desktop Chrome 159, version 0.2.1:** the description and tooltip were
   right in Japanese, in English, and in English when set to French. The headless checks above
   gave the same results. Rotation on a device has not been tried with this version; its
   scripts and icons are identical to those of 0.2.0.
