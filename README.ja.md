@@ -6,7 +6,9 @@
 
 [**Chrome ウェブストアからインストール**](https://chromewebstore.google.com/detail/fullscreen-video-auto-ori/icoagilbjajgmcgbpdccgbbkjgbnhiic)　·　[手動導入用 0.2.1（ZIP）](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases/download/v0.2.1/fvao-chromium-0.2.1.zip)　·　[リリースノート](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases/tag/v0.2.1)　·　[不具合を報告](https://github.com/knocker-g/FullscreenVideoAutoOrientation/issues)
 
-> **動作確認環境**　0.2.0をAndroid版Quettaの実機1台で確認しました。0.2.1のスクリプトは0.2.0と同一ですが、実機では未確認です。拡張機能の導入と画面の向きの固定に対応するブラウザが必要です。一般的なPC版Chromeでは画面の固定を拒否されることがあります。Android版Google Chromeには拡張機能を導入できません。
+> **動作確認環境**　公開中の0.2.1は、Android版Quettaの実機でストアからの導入と回転を確認しました。拡張機能の導入と画面の向きの固定に対応するブラウザが必要です。一般的なPC版Chromeでは画面の固定を拒否されることがあります。Android版Google Chromeには拡張機能を導入できません。
+
+> **1.0.0について**　初めての正式安定版を[準備中](docs/releases/v1.0.0.md)です（未公開）。アイコンが新しくなり、回転動作は0.2.1と同じです。
 
 ## インストール
 
@@ -15,7 +17,7 @@
 1. ストアからの導入に対応したブラウザで[Chrome ウェブストア](https://chromewebstore.google.com/detail/fullscreen-video-auto-ori/icoagilbjajgmcgbpdccgbbkjgbnhiic)を開き、拡張機能を追加します。
 2. 開いていた動画のページを再読み込みします。
 
-更新は通常、ブラウザが自動で行います。Quettaでのストアからの導入は未確認です。実機で確認したのは次のZIPによる方法です。
+更新は通常、ブラウザが自動で行います。Android版Quettaでは、ストアから0.2.1を導入できることを確認しています。
 
 ### ZIPで手動導入
 
@@ -28,6 +30,8 @@
 ## 使い方
 
 動画を再生し、いつも使っているプレーヤーの全画面ボタンを押します。拡張機能を毎回開く必要はありません。
+
+アイコンの絵柄は1.0.0のものです。0.2.1では、動画の枠を2本の矢印が囲む絵柄です。
 
 | 状態 | 動作 |
 | --- | --- |
@@ -66,6 +70,8 @@
 
 0.2.0ではQuettaでYouTubeの横動画・縦動画、他のHTTPSサイトの動画、動画のない全画面を確認しました。全画面中の切り替えはツールバーが開けず、模擬試験のみです。PC版Chromeの試験では回転要求を記録する代替APIを使っています。
 
-0.2.1では、PC版Chromeで日本語・英語の表示を確認しました。スクリプトとアイコンは0.2.0と同一です。この版での実機の回転は未確認です。
+0.2.1では、PC版Chromeで日本語・英語の表示を確認しました。スクリプトとアイコンは0.2.0と同一です。所有者がAndroid版Quettaの実機にストアから導入し、回転を確認しました。
+
+1.0.0（未公開）のスクリプトは0.2.1と同一です。新しいアイコン、バッジ、設定の維持をPC版Chromeで確認しました。実機では未確認です。
 
 [開発・保守手順（英語）](docs/maintenance.md) · [検証範囲と診断ログ（英語）](README.md#troubleshooting) · [MITライセンス](LICENSE)

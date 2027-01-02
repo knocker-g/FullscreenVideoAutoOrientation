@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import { test } from "node:test";
 import vm from "node:vm";
-import { inflateSync } from "node:zlib";
 import {
   createBrowser,
   createChrome,
@@ -15,6 +14,7 @@ import {
   flush,
 } from "./fakes.js";
 import { FIRST_READ_SCENARIOS } from "./first-read-scenarios.js";
+import { readIcon } from "./read-icon.js";
 
 const dist = new URL("../dist/chromium/", import.meta.url);
 const read = (name) => readFile(new URL(name, dist), "utf8");
@@ -22,24 +22,6 @@ const manifest = JSON.parse(await read("manifest.json"));
 const contentScript = manifest.content_scripts[0];
 const SIZES = [16, 32, 48, 128];
 const scripts = [manifest.background.service_worker, ...contentScript.js];
-
-/** Returns pixel(x, y) => [r, g, b, a] for an unfiltered 8-bit RGBA PNG. */
-async function readIcon(name, size) {
-  const png = await readFile(new URL(name, dist));
-  assert.equal(png.toString("latin1", 0, 8), "\x89PNG\r\n\x1a\n");
-  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [size, size]);
-  assert.deepEqual([...png.subarray(24, 26)], [8, 6], "8-bit RGBA");
-  const data = [];
-  for (let at = 8; at < png.length; at += png.readUInt32BE(at) + 12) {
-    if (png.toString("latin1", at + 4, at + 8) === "IDAT") {
-      data.push(png.subarray(at + 8, at + 8 + png.readUInt32BE(at)));
-    }
-  }
-  const rows = inflateSync(Buffer.concat(data));
-  const stride = size * 4 + 1;
-  for (let y = 0; y < size; y++) assert.equal(rows[y * stride], 0, "row filter");
-  return (x, y) => [...rows.subarray(y * stride + 1 + x * 4, y * stride + 5 + x * 4)];
-}
 
 test("manifest declares only the approved keys", async () => {
   assert.deepEqual(Object.keys(manifest).sort(), [
@@ -92,18 +74,21 @@ test("icons for both states exist, and the manifest uses the ON set", async () =
 
 for (const size of SIZES) {
   test(`${size}px icons are transparent RGBA with a white play mark and distinct states`, async () => {
-    const on = await readIcon(`icons/icon${size}.png`, size);
-    const off = await readIcon(`icons/icon${size}_off.png`, size);
+    const on = await readIcon(new URL(`icons/icon${size}.png`, dist), size);
+    const off = await readIcon(new URL(`icons/icon${size}_off.png`, dist), size);
     for (const pixel of [on, off]) {
       for (const [x, y] of [[0, 0], [size - 1, 0], [0, size - 1], [size - 1, size - 1]]) {
         assert.equal(pixel(x, y)[3], 0, "corners are transparent");
       }
-      assert.deepEqual(pixel(size / 2 - 1, size / 2 - 1), [255, 255, 255, 255]);
     }
-    // Middle of the upper arrow: red when on, pale red when off.
-    const [x, y] = [size / 2, Math.floor((14 / 128) * size)];
-    assert.deepEqual(on(x, y), [0xff, 0x3b, 0x30, 255]);
-    assert.deepEqual(off(x, y), [0xf4, 0xab, 0xa6, 255]);
+    const center = size / 2 - 1;
+    assert.deepEqual(on(center, center), [0xff, 0xff, 0xff, 255]);
+    assert.deepEqual(off(center, center), [0xbe, 0xc5, 0xd0, 255], "muted when off");
+    // Middle of the upper arrow: red when on, grey when off. At 16 px its edge is blended.
+    const [x, y] = [size / 2, Math.floor((18 / 128) * size)];
+    for (const [pixel, color] of [[on(x, y), [0xff, 0x41, 0x38, 255]], [off(x, y), [0xa3, 0x92, 0x99, 255]]]) {
+      pixel.forEach((value, index) => assert.ok(Math.abs(value - color[index]) <= (size === 16 ? 8 : 0), `${pixel}`));
+    }
   });
 }
 

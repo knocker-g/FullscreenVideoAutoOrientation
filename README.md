@@ -7,7 +7,7 @@ watched in fullscreen, on supported HTTPS pages.
 
 [**Install from the Chrome Web Store**](https://chromewebstore.google.com/detail/fullscreen-video-auto-ori/icoagilbjajgmcgbpdccgbbkjgbnhiic) · [Download 0.2.1 for manual install (ZIP)](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases/download/v0.2.1/fvao-chromium-0.2.1.zip) · [Releases](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases) · [Report a problem](https://github.com/knocker-g/FullscreenVideoAutoOrientation/issues) · [MIT licence](LICENSE)
 
-Version 0.2.0 was tested on one Android device with Quetta; 0.2.1 contains the same scripts. Google Chrome for Android cannot install extensions, and desktop Chrome usually refuses to turn the screen. Start a video, then use the site’s fullscreen button. The extension does not need a separate start button.
+The published version, 0.2.1, was installed from the store in Quetta for Android and turned the screen as expected. Version 1.0.0, the first stable version, is [being prepared](docs/releases/v1.0.0.md) and not published yet: it has a new icon and rotates exactly as before. Google Chrome for Android cannot install extensions, and desktop Chrome usually refuses to turn the screen. Start a video, then use the site’s fullscreen button. The extension does not need a separate start button.
 
 Follows [ANDS](https://github.com/knocker-g/ai-native-development-standard) v0.1.0,
 profile M. This README also serves as the project charter while the project is this small.
@@ -31,7 +31,8 @@ Building, checking and distributing are described in [docs/maintenance.md](docs/
 - **Start of a page:** nothing is locked or released until the stored setting has been read.
   If it cannot be read, the extension counts as on.
 - **Toolbar icon:** a click turns the extension on or off for all tabs and is remembered.
-  Off shows a pale icon with an `OFF` badge. Turning it off in fullscreen releases the
+  On shows red arrows and a white play mark on dark navy (from 1.0.0); off turns them grey
+  and adds an `OFF` badge. Turning it off in fullscreen releases the
   orientation at once; turning it on again takes effect the next time fullscreen starts.
   To return to the initial state, click until the badge is gone.
 - **Language (from 0.2.1):** the extension's description and the button's
@@ -76,7 +77,7 @@ Read the full privacy policy in [English](PRIVACY.md) or [日本語](PRIVACY.ja.
 
 **From the store (recommended):** open the [Chrome Web Store page](https://chromewebstore.google.com/detail/fullscreen-video-auto-ori/icoagilbjajgmcgbpdccgbbkjgbnhiic) in a browser that can install
 extensions from it, add the extension and reload open pages. The browser normally keeps it up to date.
-Installing from the store in Quetta has not been checked; the ZIP is the way that was tested there.
+Installing 0.2.1 from the store in Quetta for Android has been confirmed.
 
 **By hand:** use the [0.2.1 ZIP](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases/download/v0.2.1/fvao-chromium-0.2.1.zip) attached to the [release](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases/tag/v0.2.1), not the automatically generated source archive. In Quetta, import the ZIP as a local extension and reload open pages. For a browser that requires an unpacked extension, extract it into an empty folder, open `chrome://extensions`, turn on
 Developer mode, choose **Load unpacked** and select the folder that contains
@@ -124,13 +125,16 @@ console, opened from `chrome://extensions`.
   replaced to record them, because desktop Chrome refuses the lock.
 - **Desktop Chrome 159, version 0.2.1:** the description and tooltip were
   right in Japanese, in English, and in English when set to French. The headless checks above
-  gave the same results. Rotation on a device has not been tried with this version; its
-  scripts and icons are identical to those of 0.2.0.
+  gave the same results. Its scripts and icons are identical to those of 0.2.0.
 - **Quetta for Android on one device, earlier 0.1.0 builds, `www.youtube.com` only:**
   landscape videos and a live stream turned the screen, a portrait video stayed upright,
   leaving fullscreen returned to portrait, and off worked, also during fullscreen.
 - **Quetta for Android, version 0.2.0 of this extension:** on one device, landscape and portrait videos on YouTube, a video on another HTTPS site and fullscreen without video behaved as expected. In this installation Quetta displayed no all-sites warning. The extension still runs on eligible HTTPS pages.
-- The toolbar was unavailable during this fullscreen trial, so the mid-session toggle was tested with browser stubs only for 0.2.0. Other devices and browser versions remain unverified.
+- **Quetta for Android, version 0.2.1:** the owner installed it from the Chrome Web Store and
+  confirmed rotation on a device.
+- **Version 1.0.0 (not published yet):** its scripts are identical to those of 0.2.1. The new
+  icon, badge and kept setting were checked in desktop Chrome 159. It has not been tried on a device.
+- The toolbar was unavailable during the 0.2.0 fullscreen trial, so the mid-session toggle was tested with browser stubs only for that version. Other devices and browser versions remain unverified.
 
 ## Licence and support
 
