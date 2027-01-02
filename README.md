@@ -1,13 +1,13 @@
 **English** · [**日本語の使い方・インストール**](README.ja.md) · [Privacy policy](PRIVACY.md) · [プライバシーポリシー](PRIVACY.ja.md)
 
-# <img src="assets/icons/icon48.png" width="40" alt=""> Fullscreen Video Auto Orientation
+# <img src="assets/icons/icon128.png" width="48" alt=""> Fullscreen Video Auto Orientation
 
 A Chromium Manifest V3 extension that matches the screen orientation to the video being
 watched in fullscreen, on supported HTTPS pages.
 
-[**Install from the Chrome Web Store**](https://chromewebstore.google.com/detail/fullscreen-video-auto-ori/icoagilbjajgmcgbpdccgbbkjgbnhiic) · [Download 0.2.1 for manual install (ZIP)](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases/download/v0.2.1/fvao-chromium-0.2.1.zip) · [Releases](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases) · [Report a problem](https://github.com/knocker-g/FullscreenVideoAutoOrientation/issues) · [MIT licence](LICENSE)
+[**Install from the Chrome Web Store**](https://chromewebstore.google.com/detail/fullscreen-video-auto-ori/icoagilbjajgmcgbpdccgbbkjgbnhiic) · [Download 1.0.0 for manual install (ZIP)](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases/download/v1.0.0/fvao-chromium-1.0.0.zip) · [Releases](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases) · [Report a problem](https://github.com/knocker-g/FullscreenVideoAutoOrientation/issues) · [MIT licence](LICENSE)
 
-Version 0.2.0 was tested on one Android device with Quetta; 0.2.1 contains the same scripts. Google Chrome for Android cannot install extensions, and desktop Chrome usually refuses to turn the screen. Start a video, then use the site’s fullscreen button. The extension does not need a separate start button.
+Version 1.0.0 is the first stable release. It has a [new icon](docs/releases/v1.0.0.md) and rotates exactly as 0.2.1 does. It was installed from the ZIP in Quetta for Android and passed the owner’s acceptance test on a device. Updates reach the Chrome Web Store after a separate review, so the store can offer an earlier version than GitHub; its page shows which one. Google Chrome for Android cannot install extensions, and desktop Chrome usually refuses to turn the screen. Start a video, then use the site’s fullscreen button. The extension does not need a separate start button.
 
 Follows [ANDS](https://github.com/knocker-g/ai-native-development-standard) v0.1.0,
 profile M. This README also serves as the project charter while the project is this small.
@@ -31,11 +31,11 @@ Building, checking and distributing are described in [docs/maintenance.md](docs/
 - **Start of a page:** nothing is locked or released until the stored setting has been read.
   If it cannot be read, the extension counts as on.
 - **Toolbar icon:** a click turns the extension on or off for all tabs and is remembered.
-  Off shows a pale icon with an `OFF` badge. Turning it off in fullscreen releases the
+  On shows red arrows and a white play mark on dark navy (from 1.0.0; earlier versions show arrows around a video frame); off turns them grey
+  and adds an `OFF` badge. Turning it off in fullscreen releases the
   orientation at once; turning it on again takes effect the next time fullscreen starts.
   To return to the initial state, click until the badge is gone.
-- **Language (from 0.2.1):** the extension's description and the button's
-  tooltip are in Japanese or English, following the browser. Other languages get English.
+- **Language:** the extension's description and the button's tooltip are in Japanese or English, following the browser. Other languages get English.
 
 ## Site access and privacy
 
@@ -76,15 +76,16 @@ Read the full privacy policy in [English](PRIVACY.md) or [日本語](PRIVACY.ja.
 
 **From the store (recommended):** open the [Chrome Web Store page](https://chromewebstore.google.com/detail/fullscreen-video-auto-ori/icoagilbjajgmcgbpdccgbbkjgbnhiic) in a browser that can install
 extensions from it, add the extension and reload open pages. The browser normally keeps it up to date.
-Installing from the store in Quetta has not been checked; the ZIP is the way that was tested there.
+Installing 0.2.1 from the store in Quetta for Android has been confirmed.
 
-**By hand:** use the [0.2.1 ZIP](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases/download/v0.2.1/fvao-chromium-0.2.1.zip) attached to the [release](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases/tag/v0.2.1), not the automatically generated source archive. In Quetta, import the ZIP as a local extension and reload open pages. For a browser that requires an unpacked extension, extract it into an empty folder, open `chrome://extensions`, turn on
+**By hand:** use the [1.0.0 ZIP](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases/download/v1.0.0/fvao-chromium-1.0.0.zip) attached to the [release](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases/tag/v1.0.0), not the automatically generated source archive. In Quetta, import the ZIP as a local extension and reload open pages. For a browser that requires an unpacked extension, extract it into an empty folder, open `chrome://extensions`, turn on
 Developer mode, choose **Load unpacked** and select the folder that contains
 `manifest.json`. Some mobile browsers accept the ZIP itself. From source, run
 `npm ci && npm run build` and select `dist/chromium`.
 
 - **Moving from the ZIP to the store:** remove the copy installed by hand first. The browser
   treats the two as separate extensions, and both would run. The setting starts as on again.
+  The same applies the other way round: remove or disable the store version before importing a ZIP.
 - **Update by hand:** replace the contents of the folder and press reload on the extension's card,
   or remove the extension and install the new ZIP. Then reload open pages; until then they
   keep the old script.
@@ -124,13 +125,21 @@ console, opened from `chrome://extensions`.
   replaced to record them, because desktop Chrome refuses the lock.
 - **Desktop Chrome 159, version 0.2.1:** the description and tooltip were
   right in Japanese, in English, and in English when set to French. The headless checks above
-  gave the same results. Rotation on a device has not been tried with this version; its
-  scripts and icons are identical to those of 0.2.0.
+  gave the same results. Its scripts and icons are identical to those of 0.2.0.
 - **Quetta for Android on one device, earlier 0.1.0 builds, `www.youtube.com` only:**
   landscape videos and a live stream turned the screen, a portrait video stayed upright,
   leaving fullscreen returned to portrait, and off worked, also during fullscreen.
 - **Quetta for Android, version 0.2.0 of this extension:** on one device, landscape and portrait videos on YouTube, a video on another HTTPS site and fullscreen without video behaved as expected. In this installation Quetta displayed no all-sites warning. The extension still runs on eligible HTTPS pages.
-- The toolbar was unavailable during this fullscreen trial, so the mid-session toggle was tested with browser stubs only for 0.2.0. Other devices and browser versions remain unverified.
+- **Quetta for Android, version 0.2.1:** the owner installed it from the Chrome Web Store and
+  confirmed rotation on a device.
+- **Desktop Chrome 159, version 1.0.0:** the headless checks above gave the same results, and the
+  new icon, badge and kept setting were right. Its scripts are identical to those of 0.2.1.
+- **Quetta for Android, version 1.0.0 installed from the ZIP:** on a device, the owner confirmed
+  that the new icon is clear, landscape videos turn the screen and release it on exit, portrait
+  videos stay upright, off shows the badge and stops rotation, and off is kept after a restart.
+- **Not verified:** the update of a store installation from 0.2.1 to 1.0.0, including whether the
+  setting is kept. The way the setting is stored has not changed.
+- The toolbar was unavailable during the 0.2.0 fullscreen trial, so the mid-session toggle was tested with browser stubs only for that version. Other devices and browser versions remain unverified.
 
 ## Licence and support
 

@@ -1,12 +1,14 @@
 [English](README.md) · **日本語**　｜　[使い方](#使い方) · [困ったとき](#困ったとき) · [プライバシー](PRIVACY.ja.md)
 
-# <img src="assets/icons/icon48.png" width="40" alt=""> Fullscreen Video Auto Orientation
+# <img src="assets/icons/icon128.png" width="48" alt=""> Fullscreen Video Auto Orientation
 
 **スマホを縦に持ったまま、横長の動画を全画面で大きく。** FVAOは全画面に入るときに動画の縦横比と画面の大きさを比べ、映像がより大きく映る向きに画面を固定します。全画面を閉じると固定を解除します。
 
-[**Chrome ウェブストアからインストール**](https://chromewebstore.google.com/detail/fullscreen-video-auto-ori/icoagilbjajgmcgbpdccgbbkjgbnhiic)　·　[手動導入用 0.2.1（ZIP）](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases/download/v0.2.1/fvao-chromium-0.2.1.zip)　·　[リリースノート](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases/tag/v0.2.1)　·　[不具合を報告](https://github.com/knocker-g/FullscreenVideoAutoOrientation/issues)
+[**Chrome ウェブストアからインストール**](https://chromewebstore.google.com/detail/fullscreen-video-auto-ori/icoagilbjajgmcgbpdccgbbkjgbnhiic)　·　[手動導入用 1.0.0（ZIP）](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases/download/v1.0.0/fvao-chromium-1.0.0.zip)　·　[リリースノート](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases/tag/v1.0.0)　·　[不具合を報告](https://github.com/knocker-g/FullscreenVideoAutoOrientation/issues)
 
-> **動作確認環境**　0.2.0をAndroid版Quettaの実機1台で確認しました。0.2.1のスクリプトは0.2.0と同一ですが、実機では未確認です。拡張機能の導入と画面の向きの固定に対応するブラウザが必要です。一般的なPC版Chromeでは画面の固定を拒否されることがあります。Android版Google Chromeには拡張機能を導入できません。
+> **動作確認環境**　1.0.0はZIPから導入し、Android版Quettaの実機で所有者による受入試験に合格しました。拡張機能の導入と画面の向きの固定に対応するブラウザが必要です。一般的なPC版Chromeでは画面の固定を拒否されることがあります。Android版Google Chromeには拡張機能を導入できません。
+
+> **1.0.0について**　初めての正式安定版です。[アイコンが新しくなり](docs/releases/v1.0.0.md)、回転動作は0.2.1と同じです。Chrome ウェブストアへの反映には別途審査があるため、ストアの版がGitHubより古い場合があります。配布中の版はストアのページで確認できます。
 
 ## インストール
 
@@ -15,11 +17,11 @@
 1. ストアからの導入に対応したブラウザで[Chrome ウェブストア](https://chromewebstore.google.com/detail/fullscreen-video-auto-ori/icoagilbjajgmcgbpdccgbbkjgbnhiic)を開き、拡張機能を追加します。
 2. 開いていた動画のページを再読み込みします。
 
-更新は通常、ブラウザが自動で行います。Quettaでのストアからの導入は未確認です。実機で確認したのは次のZIPによる方法です。
+更新は通常、ブラウザが自動で行います。Android版Quettaでは、ストアから0.2.1を導入できることを確認しています。
 
 ### ZIPで手動導入
 
-1. [`fvao-chromium-0.2.1.zip`](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases/download/v0.2.1/fvao-chromium-0.2.1.zip) を端末に保存します。GitHubが自動生成する「Source code」は開発用です。
+1. [`fvao-chromium-1.0.0.zip`](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases/download/v1.0.0/fvao-chromium-1.0.0.zip) を端末に保存します。GitHubが自動生成する「Source code」は開発用です。
 2. Quettaの拡張機能管理画面で、ローカルの拡張機能としてZIPを読み込みます。
 3. 拡張機能が有効になっていることを確認し、開いていた動画のページを再読み込みします。
 
@@ -29,6 +31,8 @@
 
 動画を再生し、いつも使っているプレーヤーの全画面ボタンを押します。拡張機能を毎回開く必要はありません。
 
+アイコンの絵柄は1.0.0以降のものです。それより前の版では、動画の枠を2本の矢印が囲む絵柄です。
+
 | 状態 | 動作 |
 | --- | --- |
 | <img src="assets/icons/icon32.png" width="26" alt=""> **ON**（初期状態） | 全画面に入るたびに画面の向きを判定します。 |
@@ -36,7 +40,7 @@
 
 拡張機能のアイコンを押すと、すべてのタブで設定が切り替わり、再起動後も維持されます。全画面中にアイコンが使えない場合は、いったん全画面を閉じて操作します。ONに戻すと、次に全画面に入ったときから有効です。
 
-0.2.1からは、拡張機能とボタンの説明がブラウザの言語に合わせて日本語または英語で表示されます。その他の言語では英語です。
+拡張機能とボタンの説明は、ブラウザの言語に合わせて日本語または英語で表示されます。その他の言語では英語です。
 
 ### どちらに回転する？
 
@@ -56,7 +60,7 @@
 | 全画面を閉じても縦に戻らない | FVAOは固定を解除します。その後の向きは端末やサイトの設定に従います。サイトが同時に固定した場合はその固定も解除されることがあります。 |
 | チャットが映像に重なる | FVAOはページのレイアウトを変更しません。プレーヤー側でチャットを閉じてください。 |
 
-**ZIPからストア版への切り替え**　先に手動で入れたFVAOを削除してください。ブラウザは別の拡張機能として扱うため、残すと両方が動作します。設定はONに戻ります。
+**ZIPからストア版への切り替え**　先に手動で入れたFVAOを削除してください。ブラウザは別の拡張機能として扱うため、残すと両方が動作します。設定はONに戻ります。逆に、ストア版がある状態でZIPを使うときは、先にストア版を削除するか無効にしてください。
 
 **更新・削除**　手動導入の場合、新しいZIPに入れ替えたら、開いているページを再読み込みします。不具合があれば[以前のリリース](https://github.com/knocker-g/FullscreenVideoAutoOrientation/releases)から元の版に戻せます。拡張機能を削除すると設定も消え、再インストール時はONになります。
 
@@ -66,6 +70,10 @@
 
 0.2.0ではQuettaでYouTubeの横動画・縦動画、他のHTTPSサイトの動画、動画のない全画面を確認しました。全画面中の切り替えはツールバーが開けず、模擬試験のみです。PC版Chromeの試験では回転要求を記録する代替APIを使っています。
 
-0.2.1では、PC版Chromeで日本語・英語の表示を確認しました。スクリプトとアイコンは0.2.0と同一です。この版での実機の回転は未確認です。
+0.2.1では、PC版Chromeで日本語・英語の表示を確認しました。スクリプトとアイコンは0.2.0と同一です。所有者がAndroid版Quettaの実機にストアから導入し、回転を確認しました。
+
+1.0.0のスクリプトは0.2.1と同一です。新しいアイコン、バッジ、設定の維持をPC版Chromeで確認しました。さらに所有者がZIPからAndroid版Quettaの実機に導入し、新しいアイコンの見やすさ、横動画の回転と解除、縦動画の縦向き維持、OFFの表示と回転の停止、再起動後のOFFの維持を確認しました。
+
+ストア版を0.2.1から1.0.0へ更新したときの動作と設定の引き継ぎは未確認です。設定の保存方式は変えていません。
 
 [開発・保守手順（英語）](docs/maintenance.md) · [検証範囲と診断ログ（英語）](README.md#troubleshooting) · [MITライセンス](LICENSE)
